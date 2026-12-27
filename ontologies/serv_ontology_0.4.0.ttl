@@ -1,0 +1,1488 @@
+# SERV ontology of measurements in animal trials. Version 0.4.0 (2026-12-27). Starter content, the terms asked by the master database, time (events, dates, time stamps), categories of variables and a first set of fatty acids. Approved by the owner on 2026-12-27.
+# This file is the single source. Everything else (Excel lists, templates, database dictionary, LinkML schema) is generated from it.
+@prefix serv: <https://example.org/serv/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://example.org/serv/> a owl:Ontology ;
+    dcterms:title "SERV ontology of measurements in animal trials"@en , "SERV-ontologie van metingen in dierproeven"@nl ;
+    owl:versionInfo "0.4.0" ;
+    dcterms:modified "2026-12-27"^^xsd:date .
+
+#################### Classes ####################
+
+serv:Variable a owl:Class ; rdfs:label "Variable"@en , "Variabele"@nl ; rdfs:comment "Something we measure or calculate, without the day, the species or the treatment in its name."@en .
+serv:Quantity a owl:Class ; rdfs:label "Kind of quantity"@en , "Soort grootheid"@nl ; rdfs:comment "What kind of thing a value is (mass, count, content). Units convert only within one kind."@en .
+serv:Unit a owl:Class ; rdfs:label "Unit"@en , "Eenheid"@nl ; rdfs:comment "A unit of measurement, with its factor to the base unit of its kind of quantity."@en .
+serv:Level a owl:Class ; rdfs:label "Level of collection"@en , "Niveau van waarneming"@nl ; rdfs:comment "On what a value is collected: an animal, a pen, a group, a room, a round, a sample."@en .
+serv:Timing a owl:Class ; rdfs:label "Timing"@en , "Tijdsaanduiding"@nl ; rdfs:comment "How a value is tied to time: one day, a period, a time stamp."@en .
+serv:Species a owl:Class ; rdfs:label "Species"@en , "Diersoort"@nl ; rdfs:comment "Animal species."@en .
+serv:Category a owl:Class ; rdfs:label "Animal category"@en , "Diercategorie"@nl ; rdfs:comment "Production stage of a species."@en .
+serv:Domain a owl:Class ; rdfs:label "Category of variables"@en , "Categorie van variabelen"@nl ; rdfs:comment "A group of variables that are chosen together, such as performance indicators or a kind of laboratory analysis. A variable may be in more than one."@en .
+serv:Stage a owl:Class ; rdfs:label "Production stage"@en , "Productiefase"@nl ; rdfs:comment "Phase of production or feeding, such as starter or lactation."@en .
+serv:Matrix a owl:Class ; rdfs:label "Sample type"@en , "Staaltype"@nl ; rdfs:comment "The material of a sample."@en .
+serv:Start a owl:Class ; rdfs:label "Event from which days are counted"@en , "Gebeurtenis vanaf waar dagen geteld worden"@nl ; rdfs:comment "An event from which trial days are counted. Its date is set per animal, pen, group, round or experiment."@en .
+serv:Field a owl:Class ; rdfs:label "Time column"@en , "Tijdkolom"@nl ; rdfs:comment "A column that says when a value was observed: a date, a time stamp or a trial day. Not a measured variable."@en .
+serv:Moment a owl:Class ; rdfs:label "Named moment"@en , "Benoemd moment"@nl ; rdfs:comment "A moment that is not a day number, used beside a variable instead of inside its name."@en .
+serv:Basis a owl:Class ; rdfs:label "Basis of a content"@en , "Basis van een gehalte"@nl ; rdfs:comment "Whether a content is expressed in the product as fed or in the dry matter. Converting between the two needs the dry matter content."@en .
+serv:Origin a owl:Class ; rdfs:label "Origin of a value"@en , "Herkomst van een waarde"@nl ; rdfs:comment "Whether a content was analysed, calculated or declared."@en .
+serv:Ingredient a owl:Class ; rdfs:label "Feed ingredient"@en , "Voedergrondstof"@nl ; rdfs:comment "A raw material of a diet. Its share in a diet is an inclusion rate."@en .
+
+[] a owl:AllDisjointClasses ; owl:members ( serv:Variable serv:Quantity serv:Unit serv:Level serv:Timing serv:Species serv:Category serv:Domain serv:Stage serv:Matrix serv:Start serv:Field serv:Moment serv:Basis serv:Origin serv:Ingredient ) .
+
+#################### Relationships ####################
+serv:hasQuantity a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain serv:Variable ; rdfs:range serv:Quantity ; rdfs:label "has kind of quantity"@en , "heeft soort grootheid"@nl .
+serv:standardUnit a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain serv:Variable ; rdfs:range serv:Unit ; rdfs:label "standard unit"@en , "standaardeenheid"@nl ; rdfs:comment "The unit in which values are stored and reported. Staff may type another unit of the same kind of quantity."@en .
+serv:ofQuantity a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain serv:Unit ; rdfs:range serv:Quantity ; rdfs:label "unit of"@en , "eenheid van"@nl .
+serv:baseUnit a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain serv:Quantity ; rdfs:range serv:Unit ; rdfs:label "base unit"@en , "basiseenheid"@nl .
+serv:collectedAtLevel a owl:ObjectProperty ; rdfs:domain serv:Variable ; rdfs:range serv:Level ; rdfs:label "may be collected at level"@en , "kan verzameld worden op niveau"@nl .
+serv:hasTiming a owl:ObjectProperty ; rdfs:domain serv:Variable ; rdfs:range serv:Timing ; rdfs:label "timing"@en , "tijdsaanduiding"@nl .
+serv:inDomain a owl:ObjectProperty ; rdfs:domain serv:Variable ; rdfs:range serv:Domain ; rdfs:label "in category"@en , "in categorie"@nl ; rdfs:comment "A variable may be in more than one category."@en .
+serv:sortOrder a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain serv:Domain ; rdfs:range xsd:integer ; rdfs:label "place in the list"@en , "plaats in de lijst"@nl .
+serv:appliesToSpecies a owl:ObjectProperty ; rdfs:domain serv:Variable ; rdfs:range serv:Species ; rdfs:label "applies only to species"@en , "geldt enkel voor diersoort"@nl ; rdfs:comment "Absent means: all species."@en .
+serv:derivedFrom a owl:ObjectProperty , owl:TransitiveProperty ; rdfs:domain serv:Variable ; rdfs:range serv:Variable ; rdfs:label "is calculated from"@en , "wordt berekend uit"@nl .
+serv:categoryOfSpecies a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain serv:Category ; rdfs:range serv:Species ; rdfs:label "category of species"@en , "categorie van diersoort"@nl .
+serv:perLevel a owl:ObjectProperty ; rdfs:domain serv:Start ; rdfs:range serv:Level ; rdfs:label "date is set per"@en , "datum wordt bepaald per"@nl .
+serv:columnNameNl a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:range xsd:string ; rdfs:label "Dutch column name"@en ; rdfs:comment "For a time column, and for a variable whose Dutch column name is not made from its Dutch label."@en .
+serv:dataType a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain serv:Field ; rdfs:range xsd:string ; rdfs:label "kind of content"@en ; rdfs:comment "date, datetime or integer."@en .
+serv:countedFrom a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain serv:Observation ; rdfs:range serv:Start ; rdfs:label "day counted from"@en , "dag geteld vanaf"@nl ; rdfs:comment "Every trial day states the event it counts from."@en .
+serv:onDate a owl:DatatypeProperty ; rdfs:domain serv:Observation ; rdfs:range xsd:date ; rdfs:label "observed on date"@en .
+serv:atTime a owl:DatatypeProperty ; rdfs:domain serv:Observation ; rdfs:range xsd:dateTime ; rdfs:label "observed at"@en .
+serv:keepLocal a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:label "not in a public copy"@en ; rdfs:comment "True for terms that are left out of any public copy of the ontology until the owner decides."@en .
+serv:Nutrient a owl:Class ; rdfs:subClassOf serv:Variable ; rdfs:label "Nutrient or other analysed content of a feed"@en , "Nutriënt of ander geanalyseerd gehalte van een voeder"@nl ; rdfs:comment "A variable measured in a feed or diet. Recorded with a basis and an origin."@en .
+serv:columnName a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:range xsd:string ; rdfs:label "standard name"@en , "standaardnaam"@nl ; rdfs:comment "Lowercase with underscores. Used as column name and in the database."@en .
+serv:symbol a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain serv:Unit ; rdfs:range xsd:string ; rdfs:label "symbol"@en , "symbool"@nl .
+serv:ucumCode a owl:DatatypeProperty ; rdfs:domain serv:Unit ; rdfs:range xsd:string ; rdfs:label "UCUM code"@en .
+serv:factorToBase a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain serv:Unit ; rdfs:range xsd:decimal ; rdfs:label "factor to base unit"@en , "factor naar basiseenheid"@nl ; rdfs:comment "value x factor = value in the base unit of the kind of quantity."@en .
+serv:valueType a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain serv:Variable ; rdfs:range xsd:string ; rdfs:label "type of value"@en ; rdfs:comment "continuous, count, incidence or score."@en .
+serv:plausibleMin a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain serv:Variable ; rdfs:range xsd:decimal ; rdfs:label "lowest plausible value (standard unit)"@en .
+serv:plausibleMax a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain serv:Variable ; rdfs:range xsd:decimal ; rdfs:label "highest plausible value (standard unit)"@en .
+serv:lanuproName a owl:DatatypeProperty ; rdfs:domain serv:Variable ; rdfs:range xsd:string ; rdfs:label "name in the Lanupro vocabulary"@en .
+
+#################### Axioms ####################
+serv:Variable rdfs:subClassOf
+    [ a owl:Restriction ; owl:onProperty serv:hasQuantity ; owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+    [ a owl:Restriction ; owl:onProperty serv:standardUnit ; owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+    [ a owl:Restriction ; owl:onProperty serv:collectedAtLevel ; owl:minCardinality "1"^^xsd:nonNegativeInteger ] .
+serv:Unit rdfs:subClassOf [ a owl:Restriction ; owl:onProperty serv:ofQuantity ; owl:cardinality "1"^^xsd:nonNegativeInteger ] .
+serv:Category rdfs:subClassOf [ a owl:Restriction ; owl:onProperty serv:categoryOfSpecies ; owl:cardinality "1"^^xsd:nonNegativeInteger ] .
+
+
+#################### Kinds of quantity ####################
+serv:q_mass a serv:Quantity , owl:NamedIndividual ; serv:columnName "mass" ; skos:prefLabel "mass"@en , "massa"@nl ; serv:baseUnit serv:u_g .
+serv:q_mass_per_day a serv:Quantity , owl:NamedIndividual ; serv:columnName "mass_per_day" ; skos:prefLabel "mass per day"@en , "massa per dag"@nl ; serv:baseUnit serv:u_g_per_d .
+serv:q_ratio a serv:Quantity , owl:NamedIndividual ; serv:columnName "ratio" ; skos:prefLabel "ratio"@en , "verhouding"@nl ; serv:baseUnit serv:u_kg_per_kg .
+serv:q_proportion a serv:Quantity , owl:NamedIndividual ; serv:columnName "proportion" ; skos:prefLabel "proportion"@en , "aandeel"@nl ; serv:baseUnit serv:u_percent .
+serv:q_count a serv:Quantity , owl:NamedIndividual ; serv:columnName "count" ; skos:prefLabel "count"@en , "aantal"@nl ; serv:baseUnit serv:u_n .
+serv:q_length a serv:Quantity , owl:NamedIndividual ; serv:columnName "length" ; skos:prefLabel "length"@en , "lengte"@nl ; serv:baseUnit serv:u_mm .
+serv:q_score a serv:Quantity , owl:NamedIndividual ; serv:columnName "score" ; skos:prefLabel "score"@en , "score"@nl ; serv:baseUnit serv:u_score .
+serv:q_time a serv:Quantity , owl:NamedIndividual ; serv:columnName "time" ; skos:prefLabel "time"@en , "tijd"@nl ; serv:baseUnit serv:u_d .
+serv:q_volume a serv:Quantity , owl:NamedIndividual ; serv:columnName "volume" ; skos:prefLabel "volume"@en , "volume"@nl ; serv:baseUnit serv:u_l .
+serv:q_content_as_fed a serv:Quantity , owl:NamedIndividual ; serv:columnName "content_as_fed" ; skos:prefLabel "content in the product as fed"@en , "gehalte in het product als zodanig"@nl ; serv:baseUnit serv:u_g_per_kg .
+serv:q_content_dry_matter a serv:Quantity , owl:NamedIndividual ; serv:columnName "content_dry_matter" ; skos:prefLabel "content in the dry matter"@en , "gehalte in de droge stof"@nl ; serv:baseUnit serv:u_g_per_kg_dm .
+serv:q_energy_content a serv:Quantity , owl:NamedIndividual ; serv:columnName "energy_content" ; skos:prefLabel "energy content"@en , "energiegehalte"@nl ; serv:baseUnit serv:u_mj_per_kg .
+serv:q_temperature a serv:Quantity , owl:NamedIndividual ; serv:columnName "temperature" ; skos:prefLabel "temperature"@en , "temperatuur"@nl ; serv:baseUnit serv:u_deg_c .
+serv:q_amount_concentration a serv:Quantity , owl:NamedIndividual ; serv:columnName "amount_concentration" ; skos:prefLabel "amount concentration"@en , "stofhoeveelheidsconcentratie"@nl ; serv:baseUnit serv:u_mmol_per_l .
+serv:q_mass_concentration a serv:Quantity , owl:NamedIndividual ; serv:columnName "mass_concentration" ; skos:prefLabel "mass concentration"@en , "massaconcentratie"@nl ; serv:baseUnit serv:u_g_per_l .
+serv:q_share_of_fatty_acids a serv:Quantity , owl:NamedIndividual ; serv:columnName "share_of_fatty_acids" ; skos:prefLabel "share of the total fatty acids"@en , "aandeel in de totale vetzuren"@nl ; serv:baseUnit serv:u_g_per_100g_fa .
+
+#################### Units ####################
+serv:u_g a serv:Unit , owl:NamedIndividual ; serv:columnName "g" ; serv:symbol "g" ; skos:prefLabel "gram"@en , "gram"@nl ; serv:ofQuantity serv:q_mass ; serv:factorToBase 1 ; serv:ucumCode "g" .
+serv:u_kg a serv:Unit , owl:NamedIndividual ; serv:columnName "kg" ; serv:symbol "kg" ; skos:prefLabel "kilogram"@en , "kilogram"@nl ; serv:ofQuantity serv:q_mass ; serv:factorToBase 1000 ; serv:ucumCode "kg" .
+serv:u_mg a serv:Unit , owl:NamedIndividual ; serv:columnName "mg" ; serv:symbol "mg" ; skos:prefLabel "milligram"@en , "milligram"@nl ; serv:ofQuantity serv:q_mass ; serv:factorToBase 0.001 ; serv:ucumCode "mg" .
+serv:u_g_per_d a serv:Unit , owl:NamedIndividual ; serv:columnName "g_per_d" ; serv:symbol "g/d" ; skos:prefLabel "gram per day"@en , "gram per dag"@nl ; serv:ofQuantity serv:q_mass_per_day ; serv:factorToBase 1 ; serv:ucumCode "g/d" .
+serv:u_kg_per_d a serv:Unit , owl:NamedIndividual ; serv:columnName "kg_per_d" ; serv:symbol "kg/d" ; skos:prefLabel "kilogram per day"@en , "kilogram per dag"@nl ; serv:ofQuantity serv:q_mass_per_day ; serv:factorToBase 1000 ; serv:ucumCode "kg/d" .
+serv:u_kg_per_kg a serv:Unit , owl:NamedIndividual ; serv:columnName "kg_per_kg" ; serv:symbol "kg/kg" ; skos:prefLabel "kilogram per kilogram"@en , "kilogram per kilogram"@nl ; serv:ofQuantity serv:q_ratio ; serv:factorToBase 1 ; serv:ucumCode "kg/kg" .
+serv:u_g_per_g a serv:Unit , owl:NamedIndividual ; serv:columnName "g_per_g" ; serv:symbol "g/g" ; skos:prefLabel "gram per gram"@en , "gram per gram"@nl ; serv:ofQuantity serv:q_ratio ; serv:factorToBase 1 ; serv:ucumCode "g/g" .
+serv:u_percent a serv:Unit , owl:NamedIndividual ; serv:columnName "percent" ; serv:symbol "%" ; skos:prefLabel "percent"@en , "procent"@nl ; serv:ofQuantity serv:q_proportion ; serv:factorToBase 1 ; serv:ucumCode "%" .
+serv:u_fraction a serv:Unit , owl:NamedIndividual ; serv:columnName "fraction" ; serv:symbol "fraction" ; skos:prefLabel "fraction (0 to 1)"@en , "fractie (0 tot 1)"@nl ; serv:ofQuantity serv:q_proportion ; serv:factorToBase 100 ; serv:ucumCode "1" .
+serv:u_n a serv:Unit , owl:NamedIndividual ; serv:columnName "n" ; serv:symbol "n" ; skos:prefLabel "number"@en , "aantal"@nl ; serv:ofQuantity serv:q_count ; serv:factorToBase 1 ; serv:ucumCode "{count}" .
+serv:u_mm a serv:Unit , owl:NamedIndividual ; serv:columnName "mm" ; serv:symbol "mm" ; skos:prefLabel "millimetre"@en , "millimeter"@nl ; serv:ofQuantity serv:q_length ; serv:factorToBase 1 ; serv:ucumCode "mm" .
+serv:u_cm a serv:Unit , owl:NamedIndividual ; serv:columnName "cm" ; serv:symbol "cm" ; skos:prefLabel "centimetre"@en , "centimeter"@nl ; serv:ofQuantity serv:q_length ; serv:factorToBase 10 ; serv:ucumCode "cm" .
+serv:u_score a serv:Unit , owl:NamedIndividual ; serv:columnName "score" ; serv:symbol "score" ; skos:prefLabel "score"@en , "score"@nl ; serv:ofQuantity serv:q_score ; serv:factorToBase 1 ; serv:ucumCode "{score}" .
+serv:u_d a serv:Unit , owl:NamedIndividual ; serv:columnName "d" ; serv:symbol "d" ; skos:prefLabel "day"@en , "dag"@nl ; serv:ofQuantity serv:q_time ; serv:factorToBase 1 ; serv:ucumCode "d" .
+serv:u_h a serv:Unit , owl:NamedIndividual ; serv:columnName "h" ; serv:symbol "h" ; skos:prefLabel "hour"@en , "uur"@nl ; serv:ofQuantity serv:q_time ; serv:factorToBase 0.041666666667 ; serv:ucumCode "h" .
+serv:u_l a serv:Unit , owl:NamedIndividual ; serv:columnName "l" ; serv:symbol "L" ; skos:prefLabel "litre"@en , "liter"@nl ; serv:ofQuantity serv:q_volume ; serv:factorToBase 1 ; serv:ucumCode "L" .
+serv:u_ml a serv:Unit , owl:NamedIndividual ; serv:columnName "ml" ; serv:symbol "mL" ; skos:prefLabel "millilitre"@en , "milliliter"@nl ; serv:ofQuantity serv:q_volume ; serv:factorToBase 0.001 ; serv:ucumCode "mL" .
+serv:u_g_per_kg a serv:Unit , owl:NamedIndividual ; serv:columnName "g_per_kg" ; serv:symbol "g/kg" ; skos:prefLabel "gram per kilogram product"@en , "gram per kilogram product"@nl ; serv:ofQuantity serv:q_content_as_fed ; serv:factorToBase 1 ; serv:ucumCode "g/kg" .
+serv:u_percent_as_fed a serv:Unit , owl:NamedIndividual ; serv:columnName "percent_as_fed" ; serv:symbol "% as fed" ; skos:prefLabel "percent of the product"@en , "procent van het product"@nl ; serv:ofQuantity serv:q_content_as_fed ; serv:factorToBase 10 ; serv:ucumCode "%" .
+serv:u_g_per_kg_dm a serv:Unit , owl:NamedIndividual ; serv:columnName "g_per_kg_dm" ; serv:symbol "g/kg DM" ; skos:prefLabel "gram per kilogram dry matter"@en , "gram per kilogram droge stof"@nl ; serv:ofQuantity serv:q_content_dry_matter ; serv:factorToBase 1 ; serv:ucumCode "g/kg{DM}" .
+serv:u_percent_dm a serv:Unit , owl:NamedIndividual ; serv:columnName "percent_dm" ; serv:symbol "% DM" ; skos:prefLabel "percent of the dry matter"@en , "procent van de droge stof"@nl ; serv:ofQuantity serv:q_content_dry_matter ; serv:factorToBase 10 ; serv:ucumCode "%{DM}" .
+serv:u_mj_per_kg a serv:Unit , owl:NamedIndividual ; serv:columnName "mj_per_kg" ; serv:symbol "MJ/kg" ; skos:prefLabel "megajoule per kilogram"@en , "megajoule per kilogram"@nl ; serv:ofQuantity serv:q_energy_content ; serv:factorToBase 1 ; serv:ucumCode "MJ/kg" .
+serv:u_kcal_per_kg a serv:Unit , owl:NamedIndividual ; serv:columnName "kcal_per_kg" ; serv:symbol "kcal/kg" ; skos:prefLabel "kilocalorie per kilogram"@en , "kilocalorie per kilogram"@nl ; serv:ofQuantity serv:q_energy_content ; serv:factorToBase 0.004184 ; serv:ucumCode "kcal/kg" .
+serv:u_deg_c a serv:Unit , owl:NamedIndividual ; serv:columnName "deg_c" ; serv:symbol "°C" ; skos:prefLabel "degree Celsius"@en , "graad Celsius"@nl ; serv:ofQuantity serv:q_temperature ; serv:factorToBase 1 ; serv:ucumCode "Cel" .
+serv:u_mg_per_kg a serv:Unit , owl:NamedIndividual ; serv:columnName "mg_per_kg" ; serv:symbol "mg/kg" ; skos:prefLabel "milligram per kilogram product"@en , "milligram per kilogram product"@nl ; serv:ofQuantity serv:q_content_as_fed ; serv:factorToBase 0.001 ; serv:ucumCode "mg/kg" .
+serv:u_kg_per_t a serv:Unit , owl:NamedIndividual ; serv:columnName "kg_per_t" ; serv:symbol "kg/t" ; skos:prefLabel "kilogram per tonne product"@en , "kilogram per ton product"@nl ; serv:ofQuantity serv:q_content_as_fed ; serv:factorToBase 1 ; serv:ucumCode "kg/t" .
+serv:u_mmol_per_l a serv:Unit , owl:NamedIndividual ; serv:columnName "mmol_per_l" ; serv:symbol "mmol/L" ; skos:prefLabel "millimole per litre"@en , "millimol per liter"@nl ; serv:ofQuantity serv:q_amount_concentration ; serv:factorToBase 1 ; serv:ucumCode "mmol/L" .
+serv:u_umol_per_l a serv:Unit , owl:NamedIndividual ; serv:columnName "umol_per_l" ; serv:symbol "µmol/L" ; skos:prefLabel "micromole per litre"@en , "micromol per liter"@nl ; serv:ofQuantity serv:q_amount_concentration ; serv:factorToBase 0.001 ; serv:ucumCode "umol/L" .
+serv:u_g_per_l a serv:Unit , owl:NamedIndividual ; serv:columnName "g_per_l" ; serv:symbol "g/L" ; skos:prefLabel "gram per litre"@en , "gram per liter"@nl ; serv:ofQuantity serv:q_mass_concentration ; serv:factorToBase 1 ; serv:ucumCode "g/L" .
+serv:u_mg_per_dl a serv:Unit , owl:NamedIndividual ; serv:columnName "mg_per_dl" ; serv:symbol "mg/dL" ; skos:prefLabel "milligram per decilitre"@en , "milligram per deciliter"@nl ; serv:ofQuantity serv:q_mass_concentration ; serv:factorToBase 0.01 ; serv:ucumCode "mg/dL" .
+serv:u_mg_per_l a serv:Unit , owl:NamedIndividual ; serv:columnName "mg_per_l" ; serv:symbol "mg/L" ; skos:prefLabel "milligram per litre"@en , "milligram per liter"@nl ; serv:ofQuantity serv:q_mass_concentration ; serv:factorToBase 0.001 ; serv:ucumCode "mg/L" .
+serv:u_g_per_100g_fa a serv:Unit , owl:NamedIndividual ; serv:columnName "g_per_100g_fa" ; serv:symbol "g/100 g FA" ; skos:prefLabel "gram per 100 gram fatty acids"@en , "gram per 100 gram vetzuren"@nl ; serv:ofQuantity serv:q_share_of_fatty_acids ; serv:factorToBase 1 ; serv:ucumCode "g/(100.g)" .
+serv:u_mg_per_g_fa a serv:Unit , owl:NamedIndividual ; serv:columnName "mg_per_g_fa" ; serv:symbol "mg/g FA" ; skos:prefLabel "milligram per gram fatty acids"@en , "milligram per gram vetzuren"@nl ; serv:ofQuantity serv:q_share_of_fatty_acids ; serv:factorToBase 0.1 ; serv:ucumCode "mg/g" .
+
+#################### Levels ####################
+serv:level_animal a serv:Level , owl:NamedIndividual ; serv:columnName "level_animal" ; skos:prefLabel "individual animal"@en , "individueel dier"@nl .
+serv:level_pen a serv:Level , owl:NamedIndividual ; serv:columnName "level_pen" ; skos:prefLabel "pen"@en , "hok"@nl .
+serv:level_group a serv:Level , owl:NamedIndividual ; serv:columnName "level_group" ; skos:prefLabel "group or litter"@en , "groep of toom"@nl .
+serv:level_room a serv:Level , owl:NamedIndividual ; serv:columnName "level_room" ; skos:prefLabel "room"@en , "afdeling"@nl .
+serv:level_round a serv:Level , owl:NamedIndividual ; serv:columnName "level_round" ; skos:prefLabel "round"@en , "ronde"@nl .
+serv:level_sample a serv:Level , owl:NamedIndividual ; serv:columnName "level_sample" ; skos:prefLabel "sample"@en , "staal"@nl .
+serv:level_study a serv:Level , owl:NamedIndividual ; serv:columnName "level_study" ; skos:prefLabel "study"@en , "studie"@nl .
+
+#################### Timing ####################
+serv:timing_day a serv:Timing , owl:NamedIndividual ; serv:columnName "timing_day" ; skos:prefLabel "on one day of the trial"@en , "op één proefdag"@nl .
+serv:timing_period a serv:Timing , owl:NamedIndividual ; serv:columnName "timing_period" ; skos:prefLabel "over a period between two days"@en , "over een periode tussen twee dagen"@nl .
+serv:timing_timestamp a serv:Timing , owl:NamedIndividual ; serv:columnName "timing_timestamp" ; skos:prefLabel "at a recorded date and time (sensor)"@en , "op een geregistreerd tijdstip (sensor)"@nl .
+serv:timing_once a serv:Timing , owl:NamedIndividual ; serv:columnName "timing_once" ; skos:prefLabel "once, not tied to a day"@en , "eenmalig, niet aan een dag gebonden"@nl .
+
+#################### Species ####################
+serv:chickens a serv:Species , owl:NamedIndividual ; serv:columnName "chickens" ; skos:prefLabel "chickens"@en , "kippen"@nl .
+serv:pigs a serv:Species , owl:NamedIndividual ; serv:columnName "pigs" ; skos:prefLabel "pigs"@en , "varkens"@nl .
+
+#################### Animal categories ####################
+serv:broilers a serv:Category , owl:NamedIndividual ; serv:columnName "broilers" ; skos:prefLabel "broilers"@en , "vleeskuikens"@nl ; serv:categoryOfSpecies serv:chickens .
+serv:laying_hens a serv:Category , owl:NamedIndividual ; serv:columnName "laying_hens" ; skos:prefLabel "laying hens"@en , "leghennen"@nl ; serv:categoryOfSpecies serv:chickens .
+serv:weaned_piglets a serv:Category , owl:NamedIndividual ; serv:columnName "weaned_piglets" ; skos:prefLabel "weaned piglets"@en , "gespeende biggen"@nl ; serv:categoryOfSpecies serv:pigs .
+serv:growing_finishing_pigs a serv:Category , owl:NamedIndividual ; serv:columnName "growing_finishing_pigs" ; skos:prefLabel "growing-finishing pigs"@en , "vleesvarkens"@nl ; serv:categoryOfSpecies serv:pigs .
+serv:sows a serv:Category , owl:NamedIndividual ; serv:columnName "sows" ; skos:prefLabel "sows"@en , "zeugen"@nl ; serv:categoryOfSpecies serv:pigs .
+serv:suckling_piglets a serv:Category , owl:NamedIndividual ; serv:columnName "suckling_piglets" ; skos:prefLabel "suckling piglets"@en , "zuigende biggen"@nl ; serv:categoryOfSpecies serv:pigs .
+serv:litters a serv:Category , owl:NamedIndividual ; serv:columnName "litters" ; skos:prefLabel "litters"@en , "tomen"@nl ; serv:categoryOfSpecies serv:pigs .
+
+#################### Categories of variables ####################
+serv:domain_performance a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_performance" ; skos:prefLabel "Performance indicators"@en , "Zoötechnische prestaties"@nl .
+serv:domain_reproduction a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_reproduction" ; skos:prefLabel "Reproduction"@en , "Reproductie"@nl .
+serv:domain_health a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_health" ; skos:prefLabel "Health and losses"@en , "Gezondheid en uitval"@nl .
+serv:domain_weende_analysis a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_weende_analysis" ; skos:prefLabel "Weende analysis"@en , "Weende-analyse"@nl .
+serv:domain_carbohydrates a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_carbohydrates" ; skos:prefLabel "Carbohydrates and fibre"@en , "Koolhydraten en vezels"@nl .
+serv:domain_minerals a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_minerals" ; skos:prefLabel "Minerals"@en , "Mineralen"@nl .
+serv:domain_amino_acids a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_amino_acids" ; skos:prefLabel "Amino acids"@en , "Aminozuren"@nl .
+serv:domain_energy a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_energy" ; skos:prefLabel "Energy values"@en , "Energiewaarden"@nl .
+serv:domain_fatty_acids a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_fatty_acids" ; skos:prefLabel "Fatty acid analysis"@en , "Vetzuuranalyse"@nl .
+serv:domain_environment a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_environment" ; skos:prefLabel "Environment"@en , "Omgeving"@nl .
+serv:domain_performance serv:sortOrder 1 .
+serv:domain_reproduction serv:sortOrder 2 .
+serv:domain_health serv:sortOrder 3 .
+serv:domain_weende_analysis serv:sortOrder 4 .
+serv:domain_carbohydrates serv:sortOrder 5 .
+serv:domain_minerals serv:sortOrder 6 .
+serv:domain_amino_acids serv:sortOrder 7 .
+serv:domain_energy serv:sortOrder 8 .
+serv:domain_fatty_acids serv:sortOrder 9 .
+serv:domain_environment serv:sortOrder 11 .
+
+#################### Production stages ####################
+serv:stage_starter a serv:Stage , owl:NamedIndividual ; serv:columnName "stage_starter" ; skos:prefLabel "starter"@en , "starter"@nl .
+serv:stage_grower a serv:Stage , owl:NamedIndividual ; serv:columnName "stage_grower" ; skos:prefLabel "grower"@en , "groeier"@nl .
+serv:stage_finisher a serv:Stage , owl:NamedIndividual ; serv:columnName "stage_finisher" ; skos:prefLabel "finisher"@en , "afmest"@nl .
+serv:stage_gestation a serv:Stage , owl:NamedIndividual ; serv:columnName "stage_gestation" ; skos:prefLabel "gestation"@en , "dracht"@nl .
+serv:stage_lactation a serv:Stage , owl:NamedIndividual ; serv:columnName "stage_lactation" ; skos:prefLabel "lactation"@en , "lactatie"@nl .
+serv:stage_nursery a serv:Stage , owl:NamedIndividual ; serv:columnName "stage_nursery" ; skos:prefLabel "nursery"@en , "batterij"@nl .
+
+#################### Sample types ####################
+serv:matrix_feed a serv:Matrix , owl:NamedIndividual ; serv:columnName "matrix_feed" ; skos:prefLabel "feed"@en , "voeder"@nl .
+serv:matrix_blood a serv:Matrix , owl:NamedIndividual ; serv:columnName "matrix_blood" ; skos:prefLabel "blood"@en , "bloed"@nl .
+serv:matrix_serum a serv:Matrix , owl:NamedIndividual ; serv:columnName "matrix_serum" ; skos:prefLabel "serum"@en , "serum"@nl .
+serv:matrix_plasma a serv:Matrix , owl:NamedIndividual ; serv:columnName "matrix_plasma" ; skos:prefLabel "plasma"@en , "plasma"@nl .
+serv:matrix_faeces a serv:Matrix , owl:NamedIndividual ; serv:columnName "matrix_faeces" ; skos:prefLabel "faeces"@en , "mest"@nl .
+serv:matrix_milk a serv:Matrix , owl:NamedIndividual ; serv:columnName "matrix_milk" ; skos:prefLabel "milk"@en , "melk"@nl .
+serv:matrix_colostrum a serv:Matrix , owl:NamedIndividual ; serv:columnName "matrix_colostrum" ; skos:prefLabel "colostrum"@en , "biest"@nl .
+serv:matrix_digesta a serv:Matrix , owl:NamedIndividual ; serv:columnName "matrix_digesta" ; skos:prefLabel "digesta"@en , "darminhoud"@nl .
+serv:matrix_tissue a serv:Matrix , owl:NamedIndividual ; serv:columnName "matrix_tissue" ; skos:prefLabel "tissue"@en , "weefsel"@nl .
+serv:matrix_excreta a serv:Matrix , owl:NamedIndividual ; serv:columnName "matrix_excreta" ; skos:prefLabel "excreta"@en , "uitwerpselen"@nl .
+
+#################### Named moments ####################
+serv:moment_before_cross_fostering a serv:Moment , owl:NamedIndividual ; serv:columnName "moment_before_cross_fostering" ; skos:prefLabel "before cross-fostering"@en , "voor het verleggen"@nl .
+serv:moment_after_cross_fostering a serv:Moment , owl:NamedIndividual ; serv:columnName "moment_after_cross_fostering" ; skos:prefLabel "after cross-fostering"@en , "na het verleggen"@nl .
+
+#################### Basis of a content ####################
+serv:basis_as_fed a serv:Basis , owl:NamedIndividual ; serv:columnName "basis_as_fed" ; skos:prefLabel "in the product as fed"@en , "in het product als zodanig"@nl .
+serv:basis_dry_matter a serv:Basis , owl:NamedIndividual ; serv:columnName "basis_dry_matter" ; skos:prefLabel "in the dry matter"@en , "in de droge stof"@nl .
+
+#################### Origin of a value ####################
+serv:origin_analysed a serv:Origin , owl:NamedIndividual ; serv:columnName "origin_analysed" ; skos:prefLabel "analysed in the laboratory"@en , "geanalyseerd in het labo"@nl .
+serv:origin_calculated a serv:Origin , owl:NamedIndividual ; serv:columnName "origin_calculated" ; skos:prefLabel "calculated in the formulation"@en , "berekend in de formulatie"@nl .
+serv:origin_declared a serv:Origin , owl:NamedIndividual ; serv:columnName "origin_declared" ; skos:prefLabel "declared by the supplier"@en , "opgegeven door de leverancier"@nl .
+
+#################### Feed ingredients ####################
+serv:ingredient_wheat a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_wheat" ; skos:prefLabel "Wheat"@en , "Tarwe"@nl .
+serv:ingredient_maize a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_maize" ; skos:prefLabel "Maize"@en , "Mais"@nl .
+serv:ingredient_barley a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_barley" ; skos:prefLabel "Barley"@en , "Gerst"@nl .
+serv:ingredient_soybean_meal a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_soybean_meal" ; skos:prefLabel "Soybean meal"@en , "Sojaschroot"@nl .
+serv:ingredient_soybean_oil a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_soybean_oil" ; skos:prefLabel "Soybean oil"@en , "Sojaolie"@nl .
+serv:ingredient_rapeseed_meal a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_rapeseed_meal" ; skos:prefLabel "Rapeseed meal"@en , "Koolzaadschroot"@nl .
+serv:ingredient_sunflower_meal a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_sunflower_meal" ; skos:prefLabel "Sunflower meal"@en , "Zonnebloemschroot"@nl .
+serv:ingredient_wheat_bran a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_wheat_bran" ; skos:prefLabel "Wheat bran"@en , "Tarwezemelen"@nl .
+serv:ingredient_sugar_beet_pulp a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_sugar_beet_pulp" ; skos:prefLabel "Sugar beet pulp"@en , "Bietenpulp"@nl .
+serv:ingredient_limestone a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_limestone" ; skos:prefLabel "Limestone"@en , "Krijt"@nl .
+serv:ingredient_monocalcium_phosphate a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_monocalcium_phosphate" ; skos:prefLabel "Monocalcium phosphate"@en , "Monocalciumfosfaat"@nl .
+serv:ingredient_salt a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_salt" ; skos:prefLabel "Salt"@en , "Zout"@nl .
+serv:ingredient_sodium_bicarbonate a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_sodium_bicarbonate" ; skos:prefLabel "Sodium bicarbonate"@en , "Natriumbicarbonaat"@nl .
+serv:ingredient_l_lysine_hcl a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_l_lysine_hcl" ; skos:prefLabel "L-lysine HCl"@en , "L-lysine HCl"@nl .
+serv:ingredient_dl_methionine a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_dl_methionine" ; skos:prefLabel "DL-methionine"@en , "DL-methionine"@nl .
+serv:ingredient_l_threonine a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_l_threonine" ; skos:prefLabel "L-threonine"@en , "L-threonine"@nl .
+serv:ingredient_l_tryptophan a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_l_tryptophan" ; skos:prefLabel "L-tryptophan"@en , "L-tryptofaan"@nl .
+serv:ingredient_l_valine a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_l_valine" ; skos:prefLabel "L-valine"@en , "L-valine"@nl .
+serv:ingredient_premix a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_premix" ; skos:prefLabel "Vitamin and mineral premix"@en , "Vitaminen- en mineralenpremix"@nl .
+serv:ingredient_test_product a serv:Ingredient , owl:NamedIndividual ; serv:columnName "ingredient_test_product" ; skos:prefLabel "Test product of the study (coded per arm)"@en , "Testproduct van de studie (gecodeerd per behandeling)"@nl .
+
+#################### Time columns ####################
+serv:field_date a serv:Field , owl:NamedIndividual ; serv:columnName "date" ; serv:columnNameNl "datum" ; serv:dataType "date" ; skos:prefLabel "Date of the observation"@en , "Datum van de waarneming"@nl ; skos:definition "Calendar date on which the value was observed."@en .
+serv:field_timestamp a serv:Field , owl:NamedIndividual ; serv:columnName "timestamp" ; serv:columnNameNl "tijdstip" ; serv:dataType "datetime" ; skos:prefLabel "Date and time of the observation"@en , "Datum en tijdstip van de waarneming"@nl ; skos:definition "Date and time at which the value was observed, for example by a sensor."@en .
+serv:field_trial_day a serv:Field , owl:NamedIndividual ; serv:columnName "trial_day" ; serv:columnNameNl "proefdag" ; serv:dataType "integer" ; skos:prefLabel "Day of the trial"@en , "Proefdag"@nl ; skos:definition "Number of days since a named event. The event is always stated with it."@en .
+serv:field_trial_day_to a serv:Field , owl:NamedIndividual ; serv:columnName "trial_day_to" ; serv:columnNameNl "proefdag_tot" ; serv:dataType "integer" ; skos:prefLabel "Last day of the period"@en , "Laatste dag van de periode"@nl ; skos:definition "For a value over a period: the day on which the period ends, counted from the same event."@en .
+serv:field_event_date a serv:Field , owl:NamedIndividual ; serv:columnName "event_date" ; serv:columnNameNl "datum_gebeurtenis" ; serv:dataType "date" ; skos:prefLabel "Date of the event"@en , "Datum van de gebeurtenis"@nl ; skos:definition "Calendar date of the event from which the days are counted, when it differs per row."@en .
+
+#################### Events from which days are counted ####################
+serv:start_study_start a serv:Start , owl:NamedIndividual ; serv:columnName "start_study_start" ; skos:prefLabel "start of the experiment"@en , "start van de proef"@nl ; serv:perLevel serv:level_study .
+serv:start_round_start a serv:Start , owl:NamedIndividual ; serv:columnName "start_round_start" ; skos:prefLabel "start of the round"@en , "start van de ronde"@nl ; serv:perLevel serv:level_round .
+serv:start_placement a serv:Start , owl:NamedIndividual ; serv:columnName "start_placement" ; skos:prefLabel "placement"@en , "opzet"@nl ; serv:perLevel serv:level_pen .
+serv:start_diet_change a serv:Start , owl:NamedIndividual ; serv:columnName "start_diet_change" ; skos:prefLabel "change of diet"@en , "voederwissel"@nl ; serv:perLevel serv:level_pen .
+serv:start_weaning a serv:Start , owl:NamedIndividual ; serv:columnName "start_weaning" ; skos:prefLabel "weaning"@en , "spenen"@nl ; serv:perLevel serv:level_group .
+serv:start_birth a serv:Start , owl:NamedIndividual ; serv:columnName "start_birth" ; skos:prefLabel "birth"@en , "geboorte"@nl ; serv:perLevel serv:level_animal .
+serv:start_farrowing a serv:Start , owl:NamedIndividual ; serv:columnName "start_farrowing" ; skos:prefLabel "farrowing"@en , "werpen"@nl ; serv:perLevel serv:level_animal .
+serv:start_insemination a serv:Start , owl:NamedIndividual ; serv:columnName "start_insemination" ; skos:prefLabel "insemination"@en , "inseminatie"@nl ; serv:perLevel serv:level_animal .
+
+#################### Variables ####################
+serv:body_weight a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "body_weight" ;
+    skos:prefLabel "Body weight"@en , "Lichaamsgewicht"@nl ;
+    skos:definition "Live weight of one animal, or the mean live weight of the animals of a unit, on one day."@en , "Levend gewicht van één dier, of het gemiddelde levend gewicht van de dieren van een eenheid, op één dag."@nl ;
+    serv:hasQuantity serv:q_mass ;
+    serv:standardUnit serv:u_kg ;
+    serv:collectedAtLevel serv:level_animal , serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_day ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 500 ;
+    serv:inDomain serv:domain_performance ;
+    skos:altLabel "bw" , "weight" , "gewicht" .
+
+serv:average_daily_gain a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "average_daily_gain" ;
+    skos:prefLabel "Average daily gain"@en , "Gemiddelde dagelijkse groei"@nl ;
+    skos:definition "Weight gain per animal per day over the period."@en , "Gewichtstoename per dier per dag over de periode."@nl ;
+    serv:hasQuantity serv:q_mass_per_day ;
+    serv:standardUnit serv:u_g_per_d ;
+    serv:collectedAtLevel serv:level_animal , serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin -500 ;
+    serv:plausibleMax 2000 ;
+    serv:inDomain serv:domain_performance ;
+    serv:derivedFrom serv:body_weight ;
+    skos:altLabel "adg" , "daily gain" , "dagelijkse groei" .
+
+serv:average_daily_feed_intake a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "average_daily_feed_intake" ;
+    skos:prefLabel "Average daily feed intake"@en , "Gemiddelde dagelijkse voederopname"@nl ;
+    skos:definition "Feed intake per animal per day over the period."@en , "Voederopname per dier per dag over de periode."@nl ;
+    serv:hasQuantity serv:q_mass_per_day ;
+    serv:standardUnit serv:u_g_per_d ;
+    serv:collectedAtLevel serv:level_animal , serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 12000 ;
+    serv:inDomain serv:domain_performance ;
+    serv:derivedFrom serv:feed_offered , serv:feed_refused ;
+    skos:altLabel "adfi" , "feed intake" , "voederopname" .
+
+serv:feed_conversion_ratio a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "feed_conversion_ratio" ;
+    skos:prefLabel "Feed conversion ratio"@en , "Voederconversie"@nl ;
+    skos:definition "Feed intake divided by weight gain over the period."@en , "Voederopname gedeeld door gewichtstoename over de periode."@nl ;
+    serv:hasQuantity serv:q_ratio ;
+    serv:standardUnit serv:u_kg_per_kg ;
+    serv:collectedAtLevel serv:level_animal , serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 10 ;
+    serv:inDomain serv:domain_performance ;
+    serv:derivedFrom serv:average_daily_feed_intake , serv:average_daily_gain ;
+    skos:altLabel "fcr" , "feed conversion" , "f:g" , "vc" .
+
+serv:feed_offered a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "feed_offered" ;
+    skos:prefLabel "Feed offered"@en , "Verstrekt voeder"@nl ;
+    skos:definition "Amount of feed put in the feeder of a unit."@en , "Hoeveelheid voeder die in de voederbak van een eenheid is gebracht."@nl ;
+    serv:hasQuantity serv:q_mass ;
+    serv:standardUnit serv:u_kg ;
+    serv:collectedAtLevel serv:level_animal , serv:level_pen ;
+    serv:hasTiming serv:timing_day ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 5000 ;
+    serv:inDomain serv:domain_performance ;
+    skos:altLabel "feed in" , "voeder in" .
+
+serv:feed_refused a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "feed_refused" ;
+    skos:prefLabel "Feed left over"@en , "Voederrest"@nl ;
+    skos:definition "Amount of feed weighed back from the feeder of a unit."@en , "Hoeveelheid voeder die uit de voederbak van een eenheid is teruggewogen."@nl ;
+    serv:hasQuantity serv:q_mass ;
+    serv:standardUnit serv:u_kg ;
+    serv:collectedAtLevel serv:level_animal , serv:level_pen ;
+    serv:hasTiming serv:timing_day ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 5000 ;
+    serv:inDomain serv:domain_performance ;
+    skos:altLabel "feed out" , "weigh back" , "restvoeder" .
+
+serv:water_intake a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "water_intake" ;
+    skos:prefLabel "Water intake"@en , "Wateropname"@nl ;
+    skos:definition "Water used by a unit over the period."@en , "Water verbruikt door een eenheid over de periode."@nl ;
+    serv:hasQuantity serv:q_volume ;
+    serv:standardUnit serv:u_l ;
+    serv:collectedAtLevel serv:level_pen , serv:level_room ;
+    serv:hasTiming serv:timing_period , serv:timing_timestamp ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100000 ;
+    serv:inDomain serv:domain_performance ;
+    skos:altLabel "water use" , "waterverbruik" .
+
+serv:animals_dead a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "animals_dead" ;
+    skos:prefLabel "Animals found dead"@en , "Dood gevonden dieren"@nl ;
+    skos:definition "Animals of the unit found dead during the period."@en , "Dieren van de eenheid die tijdens de periode dood werden gevonden."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_day , serv:timing_period ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_health ;
+    skos:altLabel "dead" , "dood" .
+
+serv:mortality a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "mortality" ;
+    skos:prefLabel "Mortality"@en , "Uitval"@nl ;
+    skos:definition "Animals that died during the period, as a share of the animals at its start."@en , "Dieren die stierven tijdens de periode, als aandeel van de dieren bij de start."@nl ;
+    serv:hasQuantity serv:q_proportion ;
+    serv:standardUnit serv:u_percent ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "incidence" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_health ;
+    serv:derivedFrom serv:animals_dead ;
+    skos:altLabel "mortality" , "sterfte" .
+
+serv:faecal_score a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "faecal_score" ;
+    skos:prefLabel "Faecal score"@en , "Mestscore"@nl ;
+    skos:definition "Faecal consistency score; the scale is part of the study method."@en , "Score voor de mestconsistentie; de schaal hoort bij de methode van de studie."@nl ;
+    serv:hasQuantity serv:q_score ;
+    serv:standardUnit serv:u_score ;
+    serv:collectedAtLevel serv:level_animal , serv:level_pen ;
+    serv:hasTiming serv:timing_day ;
+    serv:valueType "score" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 10 ;
+    serv:inDomain serv:domain_health ;
+    skos:altLabel "fecal score" , "faeces score" .
+
+serv:litter_size_total_born a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "litter_size_total_born" ;
+    skos:prefLabel "Total born per litter"@en , "Totaal geboren per toom"@nl ;
+    skos:definition "Piglets born alive and dead per litter."@en , "Levend en dood geboren biggen per toom."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_group ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 30 ;
+    serv:inDomain serv:domain_reproduction ;
+    serv:appliesToSpecies serv:pigs ;
+    skos:altLabel "total born" , "totaal geboren" .
+
+serv:litter_size_born_alive a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "litter_size_born_alive" ;
+    skos:prefLabel "Born alive per litter"@en , "Levend geboren per toom"@nl ;
+    skos:definition "Piglets born alive per litter."@en , "Levend geboren biggen per toom."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_group ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 30 ;
+    serv:inDomain serv:domain_reproduction ;
+    serv:appliesToSpecies serv:pigs ;
+    skos:altLabel "born alive" , "live born" , "levend geboren" .
+
+serv:litter_size_weaned a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "litter_size_weaned" ;
+    skos:prefLabel "Weaned per litter"@en , "Gespeend per toom"@nl ;
+    skos:definition "Piglets weaned per litter."@en , "Gespeende biggen per toom."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_group ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 30 ;
+    serv:inDomain serv:domain_reproduction ;
+    serv:appliesToSpecies serv:pigs ;
+    skos:altLabel "weaned" , "gespeend" .
+
+serv:litter_weight a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "litter_weight" ;
+    skos:prefLabel "Litter weight"@en , "Toomgewicht"@nl ;
+    skos:definition "Total weight of the litter on one day."@en , "Totaal gewicht van de toom op één dag."@nl ;
+    serv:hasQuantity serv:q_mass ;
+    serv:standardUnit serv:u_kg ;
+    serv:collectedAtLevel serv:level_group ;
+    serv:hasTiming serv:timing_day ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 200 ;
+    serv:inDomain serv:domain_reproduction , serv:domain_performance ;
+    serv:appliesToSpecies serv:pigs ;
+    skos:altLabel "toomgewicht" .
+
+serv:backfat_thickness a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "backfat_thickness" ;
+    skos:prefLabel "Backfat thickness"@en , "Spekdikte"@nl ;
+    skos:definition "Backfat thickness at the P2 position."@en , "Spekdikte op de P2-positie."@nl ;
+    serv:hasQuantity serv:q_length ;
+    serv:standardUnit serv:u_mm ;
+    serv:collectedAtLevel serv:level_animal ;
+    serv:hasTiming serv:timing_day ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 60 ;
+    serv:inDomain serv:domain_performance , serv:domain_reproduction ;
+    serv:appliesToSpecies serv:pigs ;
+    skos:altLabel "backfat" , "p2" , "rugspek" .
+
+serv:dry_matter a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "dry_matter" ;
+    skos:prefLabel "Dry matter"@en , "Droge stof"@nl ;
+    skos:definition "Dry matter content of a feed or sample."@en , "Drogestofgehalte van een voeder of staal."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_weende_analysis ;
+    skos:altLabel "dm" , "ds" ;
+    serv:lanuproName "drymatter_g_per_kg" .
+
+serv:crude_protein a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "crude_protein" ;
+    skos:prefLabel "Crude protein"@en , "Ruw eiwit"@nl ;
+    skos:definition "Crude protein content (nitrogen x 6.25)."@en , "Ruw-eiwitgehalte (stikstof x 6,25)."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_weende_analysis ;
+    skos:altLabel "cp" , "re" ;
+    serv:lanuproName "crude_protein_g_per_kg_dm" .
+
+serv:crude_fat a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "crude_fat" ;
+    skos:prefLabel "Crude fat"@en , "Ruw vet"@nl ;
+    skos:definition "Crude fat content."@en , "Ruw-vetgehalte."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_weende_analysis , serv:domain_fatty_acids ;
+    skos:altLabel "cfa" , "ether extract" , "rv" ;
+    serv:lanuproName "crude_fat_g_per_kg_dm" .
+
+serv:crude_fibre a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "crude_fibre" ;
+    skos:prefLabel "Crude fibre"@en , "Ruwe celstof"@nl ;
+    skos:definition "Crude fibre content."@en , "Ruwe-celstofgehalte."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_weende_analysis , serv:domain_carbohydrates ;
+    skos:altLabel "cf" , "rc" ;
+    serv:lanuproName "crude_fibre_g_per_kg_dm" .
+
+serv:crude_ash a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "crude_ash" ;
+    skos:prefLabel "Crude ash"@en , "Ruwe as"@nl ;
+    skos:definition "Ash content."@en , "Asgehalte."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_weende_analysis , serv:domain_minerals ;
+    skos:altLabel "ash" , "ras" ;
+    serv:lanuproName "ash_g_per_kg_dm" .
+
+serv:starch a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "starch" ;
+    skos:prefLabel "Starch"@en , "Zetmeel"@nl ;
+    skos:definition "Starch content."@en , "Zetmeelgehalte."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_carbohydrates ;
+    skos:altLabel "zetmeel" ;
+    serv:lanuproName "starch_g_per_kg_dm" .
+
+serv:metabolisable_energy a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "metabolisable_energy" ;
+    skos:prefLabel "Metabolisable energy"@en , "Metaboliseerbare energie"@nl ;
+    skos:definition "Metabolisable energy content of a feed, as calculated in the formulation."@en , "Gehalte aan metaboliseerbare energie van een voeder, zoals berekend in de formulatie."@nl ;
+    serv:hasQuantity serv:q_energy_content ;
+    serv:standardUnit serv:u_mj_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 25 ;
+    serv:inDomain serv:domain_energy ;
+    skos:altLabel "me" , "ome" .
+
+serv:room_temperature a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "room_temperature" ;
+    skos:prefLabel "Room temperature"@en , "Staltemperatuur"@nl ;
+    skos:definition "Air temperature in the room, logged by a sensor."@en , "Luchttemperatuur in de afdeling, geregistreerd door een sensor."@nl ;
+    serv:hasQuantity serv:q_temperature ;
+    serv:standardUnit serv:u_deg_c ;
+    serv:collectedAtLevel serv:level_room ;
+    serv:hasTiming serv:timing_timestamp ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin -10 ;
+    serv:plausibleMax 45 ;
+    serv:inDomain serv:domain_environment ;
+    skos:altLabel "temperature" , "temperatuur" .
+
+serv:body_weight_loss a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "body_weight_loss" ;
+    skos:prefLabel "Body weight loss"@en , "Gewichtsverlies"@nl ;
+    skos:definition "Body weight at the start of the period minus body weight at its end."@en , "Lichaamsgewicht bij de start van de periode min het gewicht op het einde."@nl ;
+    serv:hasQuantity serv:q_mass ;
+    serv:standardUnit serv:u_kg ;
+    serv:collectedAtLevel serv:level_animal ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin -100 ;
+    serv:plausibleMax 150 ;
+    serv:inDomain serv:domain_reproduction , serv:domain_performance ;
+    serv:derivedFrom serv:body_weight .
+
+serv:backfat_loss a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "backfat_loss" ;
+    skos:prefLabel "Backfat loss"@en , "Spekdikteverlies"@nl ;
+    skos:definition "Backfat thickness at the start of the period minus that at its end."@en , "Spekdikte bij de start van de periode min die op het einde."@nl ;
+    serv:hasQuantity serv:q_length ;
+    serv:standardUnit serv:u_mm ;
+    serv:collectedAtLevel serv:level_animal ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin -20 ;
+    serv:plausibleMax 30 ;
+    serv:inDomain serv:domain_reproduction , serv:domain_performance ;
+    serv:appliesToSpecies serv:pigs ;
+    serv:derivedFrom serv:backfat_thickness .
+
+serv:gestation_length a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "gestation_length" ;
+    skos:prefLabel "Gestation length"@en , "Drachtduur"@nl ;
+    skos:definition "Days from insemination to farrowing."@en , "Dagen van inseminatie tot werpen."@nl ;
+    serv:hasQuantity serv:q_time ;
+    serv:standardUnit serv:u_d ;
+    serv:collectedAtLevel serv:level_animal ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 100 ;
+    serv:plausibleMax 130 ;
+    serv:inDomain serv:domain_reproduction ;
+    serv:appliesToSpecies serv:pigs .
+
+serv:lactation_length a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "lactation_length" ;
+    skos:prefLabel "Lactation length"@en , "Lactatieduur"@nl ;
+    skos:definition "Days from farrowing to weaning."@en , "Dagen van werpen tot spenen."@nl ;
+    serv:hasQuantity serv:q_time ;
+    serv:standardUnit serv:u_d ;
+    serv:collectedAtLevel serv:level_animal ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 60 ;
+    serv:inDomain serv:domain_reproduction ;
+    serv:appliesToSpecies serv:pigs .
+
+serv:weaning_to_oestrus_interval a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "weaning_to_oestrus_interval" ;
+    skos:prefLabel "Weaning-to-oestrus interval"@en , "Interval spenen-bronst"@nl ;
+    skos:definition "Days from weaning to the first oestrus."@en , "Dagen van spenen tot de eerste bronst."@nl ;
+    serv:hasQuantity serv:q_time ;
+    serv:standardUnit serv:u_d ;
+    serv:collectedAtLevel serv:level_animal ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 60 ;
+    serv:inDomain serv:domain_reproduction ;
+    serv:appliesToSpecies serv:pigs .
+
+serv:insemination_success a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "insemination_success" ;
+    skos:prefLabel "Insemination success"@en , "Inseminatiesucces"@nl ;
+    skos:definition "Inseminated animals that became pregnant, as a share of the inseminated animals."@en , "Geïnsemineerde dieren die drachtig werden, als aandeel van de geïnsemineerde dieren."@nl ;
+    serv:hasQuantity serv:q_proportion ;
+    serv:standardUnit serv:u_percent ;
+    serv:collectedAtLevel serv:level_animal , serv:level_group ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "incidence" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_reproduction ;
+    serv:appliesToSpecies serv:pigs .
+
+serv:litter_size a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "litter_size" ;
+    skos:prefLabel "Litter size"@en , "Toomgrootte"@nl ;
+    skos:definition "Piglets in the litter on one day or at a named moment, such as before or after cross-fostering."@en , "Biggen in de toom op één dag of op een benoemd moment, zoals voor of na het verleggen."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_group ;
+    serv:hasTiming serv:timing_day , serv:timing_once ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 30 ;
+    serv:inDomain serv:domain_reproduction ;
+    serv:appliesToSpecies serv:pigs .
+
+serv:litter_size_stillborn a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "litter_size_stillborn" ;
+    skos:prefLabel "Stillborn per litter"@en , "Doodgeboren per toom"@nl ;
+    skos:definition "Piglets born dead per litter."@en , "Doodgeboren biggen per toom."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_group ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 30 ;
+    serv:inDomain serv:domain_reproduction ;
+    serv:appliesToSpecies serv:pigs ;
+    skos:altLabel "stillborn" , "doodgeboren" .
+
+serv:litter_size_mummified a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "litter_size_mummified" ;
+    skos:prefLabel "Mummified per litter"@en , "Mummies per toom"@nl ;
+    skos:definition "Mummified piglets per litter."@en , "Gemummificeerde biggen per toom."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_group ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 30 ;
+    serv:inDomain serv:domain_reproduction ;
+    serv:appliesToSpecies serv:pigs ;
+    skos:altLabel "mummies" .
+
+serv:body_weight_cv a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "body_weight_cv" ;
+    skos:prefLabel "Coefficient of variation of body weight"@en , "Variatiecoëfficiënt van het lichaamsgewicht"@nl ;
+    skos:definition "Standard deviation of the animal weights within the unit divided by their mean."@en , "Standaardafwijking van de diergewichten binnen de eenheid gedeeld door hun gemiddelde."@nl ;
+    serv:hasQuantity serv:q_proportion ;
+    serv:standardUnit serv:u_percent ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_day ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_performance ;
+    serv:derivedFrom serv:body_weight ;
+    skos:altLabel "cv" .
+
+serv:total_body_weight_gain a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "total_body_weight_gain" ;
+    skos:prefLabel "Total body weight gain of the unit"@en , "Totale gewichtstoename van de eenheid"@nl ;
+    skos:definition "Weight of all live animals of the unit at the end of the period minus that at its start, plus the weight of the animals that left in between."@en , "Gewicht van alle levende dieren van de eenheid op het einde van de periode min dat bij de start, plus het gewicht van de dieren die tussentijds vertrokken."@nl ;
+    serv:hasQuantity serv:q_mass ;
+    serv:standardUnit serv:u_kg ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin -1000 ;
+    serv:plausibleMax 100000 ;
+    serv:inDomain serv:domain_performance ;
+    serv:derivedFrom serv:body_weight .
+
+serv:total_feed_intake a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "total_feed_intake" ;
+    skos:prefLabel "Total feed intake of the unit"@en , "Totale voederopname van de eenheid"@nl ;
+    skos:definition "Feed eaten by all animals of the unit over the period."@en , "Voeder opgenomen door alle dieren van de eenheid over de periode."@nl ;
+    serv:hasQuantity serv:q_mass ;
+    serv:standardUnit serv:u_kg ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100000 ;
+    serv:inDomain serv:domain_performance ;
+    serv:derivedFrom serv:feed_offered , serv:feed_refused .
+
+serv:animal_days a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "animal_days" ;
+    skos:prefLabel "Animal days"@en , "Dierdagen"@nl ;
+    skos:definition "Sum over the days of the period of the number of animals present in the unit."@en , "Som over de dagen van de periode van het aantal aanwezige dieren in de eenheid."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000000 ;
+    serv:inDomain serv:domain_performance .
+
+serv:animals_present a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "animals_present" ;
+    skos:prefLabel "Animals present"@en , "Aanwezige dieren"@nl ;
+    skos:definition "Number of animals in the unit on that day."@en , "Aantal dieren in de eenheid op die dag."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_day ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100000 ;
+    serv:inDomain serv:domain_performance .
+
+serv:animals_removed_alive a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "animals_removed_alive" ;
+    skos:prefLabel "Animals taken out alive"@en , "Levend verwijderde dieren"@nl ;
+    skos:definition "Animals of the unit taken out alive during the period, for any reason."@en , "Dieren van de eenheid die tijdens de periode levend werden verwijderd, om welke reden ook."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100000 ;
+    serv:inDomain serv:domain_health .
+
+serv:animals_culled_morbidity a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "animals_culled_morbidity" ;
+    skos:prefLabel "Animals culled for morbidity"@en , "Dieren verwijderd wegens ziekte"@nl ;
+    skos:definition "Animals of the unit taken out because of illness or injury during the period."@en , "Dieren van de eenheid die tijdens de periode werden verwijderd wegens ziekte of letsel."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100000 ;
+    serv:inDomain serv:domain_health .
+
+serv:animals_culled_selection a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "animals_culled_selection" ;
+    skos:prefLabel "Animals culled by selection"@en , "Dieren verwijderd door selectie"@nl ;
+    skos:definition "Animals of the unit taken out by selection, not illness, during the period."@en , "Dieren van de eenheid die tijdens de periode werden verwijderd door selectie, niet wegens ziekte."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100000 ;
+    serv:inDomain serv:domain_health .
+
+serv:animals_left a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "animals_left" ;
+    skos:prefLabel "Animals that left the unit"@en , "Dieren die de eenheid verlieten"@nl ;
+    skos:definition "Animals of the unit that died or were taken out during the period."@en , "Dieren van de eenheid die tijdens de periode stierven of werden verwijderd."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100000 ;
+    serv:inDomain serv:domain_health ;
+    serv:derivedFrom serv:animals_dead , serv:animals_removed_alive .
+
+serv:removal a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "removal" ;
+    skos:prefLabel "Removal alive"@en , "Levend verwijderd"@nl ;
+    skos:definition "Animals taken out alive during the period, as a share of the animals at its start."@en , "Dieren die tijdens de periode levend werden verwijderd, als aandeel van de dieren bij de start."@nl ;
+    serv:hasQuantity serv:q_proportion ;
+    serv:standardUnit serv:u_percent ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "incidence" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_health ;
+    serv:derivedFrom serv:animals_removed_alive .
+
+serv:mortality_and_removal a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "mortality_and_removal" ;
+    skos:prefLabel "Mortality and removal"@en , "Uitval en verwijdering"@nl ;
+    skos:definition "Animals that died or were taken out during the period, as a share of the animals at its start."@en , "Dieren die tijdens de periode stierven of werden verwijderd, als aandeel van de dieren bij de start."@nl ;
+    serv:hasQuantity serv:q_proportion ;
+    serv:standardUnit serv:u_percent ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "incidence" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_health ;
+    serv:derivedFrom serv:animals_left ;
+    skos:altLabel "losses" , "uitval" .
+
+serv:culling_morbidity a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "culling_morbidity" ;
+    skos:prefLabel "Culling for morbidity"@en , "Verwijdering wegens ziekte"@nl ;
+    skos:definition "Animals taken out because of illness or injury during the period, as a share of the animals at its start."@en , "Dieren die tijdens de periode werden verwijderd wegens ziekte of letsel, als aandeel van de dieren bij de start."@nl ;
+    serv:hasQuantity serv:q_proportion ;
+    serv:standardUnit serv:u_percent ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "incidence" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_health ;
+    serv:derivedFrom serv:animals_culled_morbidity .
+
+serv:culling_selection a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "culling_selection" ;
+    skos:prefLabel "Culling by selection"@en , "Verwijdering door selectie"@nl ;
+    skos:definition "Animals taken out by selection during the period, as a share of the animals at its start."@en , "Dieren die tijdens de periode werden verwijderd door selectie, als aandeel van de dieren bij de start."@nl ;
+    serv:hasQuantity serv:q_proportion ;
+    serv:standardUnit serv:u_percent ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "incidence" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_health ;
+    serv:derivedFrom serv:animals_culled_selection .
+
+serv:constipation_score a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "constipation_score" ;
+    skos:prefLabel "Constipation score"@en , "Constipatiescore"@nl ;
+    skos:definition "Mean daily faecal score for constipation; the scale is part of the study method."@en , "Gemiddelde dagelijkse mestscore voor constipatie; de schaal hoort bij de methode van de studie."@nl ;
+    serv:hasQuantity serv:q_score ;
+    serv:standardUnit serv:u_score ;
+    serv:collectedAtLevel serv:level_animal ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "score" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 10 ;
+    serv:inDomain serv:domain_health ;
+    serv:derivedFrom serv:faecal_score .
+
+serv:constipation_incidence a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "constipation_incidence" ;
+    skos:prefLabel "Constipation incidence"@en , "Incidentie van constipatie"@nl ;
+    skos:definition "Share of the scored days with constipation."@en , "Aandeel van de gescoorde dagen met constipatie."@nl ;
+    serv:hasQuantity serv:q_proportion ;
+    serv:standardUnit serv:u_percent ;
+    serv:collectedAtLevel serv:level_animal ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_health ;
+    serv:derivedFrom serv:faecal_score .
+
+serv:diarrhoea_score a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "diarrhoea_score" ;
+    skos:prefLabel "Diarrhoea score"@en , "Diarreescore"@nl ;
+    skos:definition "Mean daily faecal score for diarrhoea; the scale is part of the study method."@en , "Gemiddelde dagelijkse mestscore voor diarree; de schaal hoort bij de methode van de studie."@nl ;
+    serv:hasQuantity serv:q_score ;
+    serv:standardUnit serv:u_score ;
+    serv:collectedAtLevel serv:level_animal , serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "score" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 10 ;
+    serv:inDomain serv:domain_health ;
+    serv:derivedFrom serv:faecal_score .
+
+serv:diarrhoea_incidence a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "diarrhoea_incidence" ;
+    skos:prefLabel "Diarrhoea incidence"@en , "Incidentie van diarree"@nl ;
+    skos:definition "Share of the scored days with diarrhoea."@en , "Aandeel van de gescoorde dagen met diarree."@nl ;
+    serv:hasQuantity serv:q_proportion ;
+    serv:standardUnit serv:u_percent ;
+    serv:collectedAtLevel serv:level_animal , serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_health ;
+    serv:derivedFrom serv:faecal_score .
+
+serv:individual_treatments a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "individual_treatments" ;
+    skos:prefLabel "Individual veterinary treatments"@en , "Individuele diergeneeskundige behandelingen"@nl ;
+    skos:definition "Number of individual veterinary treatments during the period."@en , "Aantal individuele diergeneeskundige behandelingen tijdens de periode."@nl ;
+    serv:hasQuantity serv:q_count ;
+    serv:standardUnit serv:u_n ;
+    serv:collectedAtLevel serv:level_animal , serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "count" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100000 ;
+    serv:inDomain serv:domain_health .
+
+serv:individual_treatments_per_100_animal_days a serv:Variable , owl:NamedIndividual ;
+    serv:columnName "individual_treatments_per_100_animal_days" ;
+    skos:prefLabel "Individual treatments per 100 animal days"@en , "Individuele behandelingen per 100 dierdagen"@nl ;
+    skos:definition "Individual veterinary treatments divided by animal days, times 100."@en , "Individuele diergeneeskundige behandelingen gedeeld door dierdagen, maal 100."@nl ;
+    serv:hasQuantity serv:q_proportion ;
+    serv:standardUnit serv:u_percent ;
+    serv:collectedAtLevel serv:level_pen , serv:level_group ;
+    serv:hasTiming serv:timing_period ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_health ;
+    serv:derivedFrom serv:individual_treatments , serv:animal_days .
+
+serv:moisture a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "moisture" ;
+    skos:prefLabel "Moisture"@en , "Vocht"@nl ;
+    skos:definition "Water content of the feed; 1000 g/kg minus dry matter."@en , "Watergehalte van het voeder; 1000 g/kg min droge stof."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_weende_analysis .
+
+serv:sugars a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "sugars" ;
+    skos:prefLabel "Sugars"@en , "Suikers"@nl ;
+    skos:definition "Sugar content of the feed."@en , "Suikergehalte van het voeder."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_carbohydrates .
+
+serv:neutral_detergent_fibre a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "neutral_detergent_fibre" ;
+    skos:prefLabel "Neutral detergent fibre"@en , "Neutral detergent fibre (NDF)"@nl ;
+    skos:definition "Neutral detergent fibre content of the feed."@en , "NDF-gehalte van het voeder."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_carbohydrates ;
+    skos:altLabel "ndf" .
+
+serv:calcium a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "calcium" ;
+    skos:prefLabel "Calcium"@en , "Calcium"@nl ;
+    skos:definition "Calcium content of the feed."@en , "Calciumgehalte van het voeder."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_minerals ;
+    skos:altLabel "ca" .
+
+serv:phosphorus a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "phosphorus" ;
+    skos:prefLabel "Total phosphorus"@en , "Totaal fosfor"@nl ;
+    skos:definition "Total phosphorus content of the feed."@en , "Totaal fosforgehalte van het voeder."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_minerals ;
+    skos:altLabel "total p" , "p" .
+
+serv:digestible_phosphorus a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "digestible_phosphorus" ;
+    skos:prefLabel "Digestible phosphorus"@en , "Verteerbaar fosfor"@nl ;
+    skos:definition "Digestible phosphorus content of the feed."@en , "Gehalte aan verteerbaar fosfor van het voeder."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_minerals ;
+    skos:altLabel "dp" , "vp" .
+
+serv:sodium a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "sodium" ;
+    skos:prefLabel "Sodium"@en , "Natrium"@nl ;
+    skos:definition "Sodium content of the feed."@en , "Natriumgehalte van het voeder."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_minerals ;
+    skos:altLabel "na" .
+
+serv:sid_lysine a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "sid_lysine" ;
+    skos:prefLabel "Standardised ileal digestible lysine"@en , "Gestandaardiseerd ileaal verteerbaar lysine"@nl ;
+    skos:definition "Standardised ileal digestible lysine content of the feed."@en , "Gehalte aan gestandaardiseerd ileaal verteerbaar lysine van het voeder."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_amino_acids ;
+    skos:altLabel "sid lys" .
+
+serv:sid_threonine a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "sid_threonine" ;
+    skos:prefLabel "Standardised ileal digestible threonine"@en , "Gestandaardiseerd ileaal verteerbaar threonine"@nl ;
+    skos:definition "Standardised ileal digestible threonine content of the feed."@en , "Gehalte aan gestandaardiseerd ileaal verteerbaar threonine van het voeder."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_amino_acids ;
+    skos:altLabel "sid thr" .
+
+serv:sid_methionine_cysteine a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "sid_methionine_cysteine" ;
+    skos:prefLabel "Standardised ileal digestible methionine + cysteine"@en , "Gestandaardiseerd ileaal verteerbaar methionine + cysteïne"@nl ;
+    skos:definition "Standardised ileal digestible methionine plus cysteine content of the feed."@en , "Gehalte aan gestandaardiseerd ileaal verteerbaar methionine plus cysteïne van het voeder."@nl ;
+    serv:hasQuantity serv:q_content_as_fed ;
+    serv:standardUnit serv:u_g_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000 ;
+    serv:inDomain serv:domain_amino_acids ;
+    skos:altLabel "sid m+c" .
+
+serv:net_energy a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "net_energy" ;
+    skos:prefLabel "Net energy"@en , "Netto-energie"@nl ;
+    skos:definition "Net energy content of the feed."@en , "Netto-energiegehalte van het voeder."@nl ;
+    serv:hasQuantity serv:q_energy_content ;
+    serv:standardUnit serv:u_mj_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 25 ;
+    serv:inDomain serv:domain_energy ;
+    skos:altLabel "ne" .
+
+serv:gross_energy a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "gross_energy" ;
+    skos:prefLabel "Gross energy"@en , "Bruto-energie"@nl ;
+    skos:definition "Heat of combustion of the feed."@en , "Verbrandingswarmte van het voeder."@nl ;
+    serv:hasQuantity serv:q_energy_content ;
+    serv:standardUnit serv:u_mj_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 30 ;
+    serv:inDomain serv:domain_energy ;
+    skos:altLabel "ge" .
+
+
+
+serv:c04_0 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "c04_0" ;
+    skos:prefLabel "C4:0, butyric acid"@en , "C4:0, boterzuur"@nl ;
+    skos:definition "C4:0 (butyric acid) as a share of the total fatty acids of the sample."@en , "C4:0 (boterzuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "c04_0" ;
+    skos:altLabel "C4:0" , "4:0" , "butyric acid" , "boterzuur" ;
+    serv:lanuproName "c04_0" .
+
+serv:c06_0 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "c06_0" ;
+    skos:prefLabel "C6:0, caproic acid"@en , "C6:0, capronzuur"@nl ;
+    skos:definition "C6:0 (caproic acid) as a share of the total fatty acids of the sample."@en , "C6:0 (capronzuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "c06_0" ;
+    skos:altLabel "C6:0" , "6:0" , "caproic acid" , "capronzuur" ;
+    serv:lanuproName "c06_0" .
+
+serv:c08_0 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "c08_0" ;
+    skos:prefLabel "C8:0, caprylic acid"@en , "C8:0, caprylzuur"@nl ;
+    skos:definition "C8:0 (caprylic acid) as a share of the total fatty acids of the sample."@en , "C8:0 (caprylzuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "c08_0" ;
+    skos:altLabel "C8:0" , "8:0" , "caprylic acid" , "caprylzuur" ;
+    serv:lanuproName "c08_0" .
+
+serv:c10_0 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "c10_0" ;
+    skos:prefLabel "C10:0, capric acid"@en , "C10:0, caprinezuur"@nl ;
+    skos:definition "C10:0 (capric acid) as a share of the total fatty acids of the sample."@en , "C10:0 (caprinezuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "c10_0" ;
+    skos:altLabel "C10:0" , "10:0" , "capric acid" , "caprinezuur" ;
+    serv:lanuproName "c10_0" .
+
+serv:c12_0 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "c12_0" ;
+    skos:prefLabel "C12:0, lauric acid"@en , "C12:0, laurinezuur"@nl ;
+    skos:definition "C12:0 (lauric acid) as a share of the total fatty acids of the sample."@en , "C12:0 (laurinezuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "c12_0" ;
+    skos:altLabel "C12:0" , "12:0" , "lauric acid" , "laurinezuur" ;
+    serv:lanuproName "c12_0" .
+
+serv:c14_0 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "c14_0" ;
+    skos:prefLabel "C14:0, myristic acid"@en , "C14:0, myristinezuur"@nl ;
+    skos:definition "C14:0 (myristic acid) as a share of the total fatty acids of the sample."@en , "C14:0 (myristinezuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "c14_0" ;
+    skos:altLabel "C14:0" , "14:0" , "myristic acid" , "myristinezuur" ;
+    serv:lanuproName "c14_0" .
+
+serv:c16_0 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "c16_0" ;
+    skos:prefLabel "C16:0, palmitic acid"@en , "C16:0, palmitinezuur"@nl ;
+    skos:definition "C16:0 (palmitic acid) as a share of the total fatty acids of the sample."@en , "C16:0 (palmitinezuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "c16_0" ;
+    skos:altLabel "C16:0" , "16:0" , "palmitic acid" , "palmitinezuur" ;
+    serv:lanuproName "c16_0" .
+
+serv:cis_9_c16_1 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "cis_9_c16_1" ;
+    skos:prefLabel "c9-C16:1, palmitoleic acid"@en , "c9-C16:1, palmitoleïnezuur"@nl ;
+    skos:definition "c9-C16:1 (palmitoleic acid) as a share of the total fatty acids of the sample."@en , "c9-C16:1 (palmitoleïnezuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "cis_9_c16_1" ;
+    skos:altLabel "c9-C16:1" , "c9-C16:1" , "palmitoleic acid" , "palmitoleïnezuur" ;
+    serv:lanuproName "cis_9_c16_1" .
+
+serv:c18_0 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "c18_0" ;
+    skos:prefLabel "C18:0, stearic acid"@en , "C18:0, stearinezuur"@nl ;
+    skos:definition "C18:0 (stearic acid) as a share of the total fatty acids of the sample."@en , "C18:0 (stearinezuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "c18_0" ;
+    skos:altLabel "C18:0" , "18:0" , "stearic acid" , "stearinezuur" ;
+    serv:lanuproName "c18_0" .
+
+serv:cis_9_c18_1 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "cis_9_c18_1" ;
+    skos:prefLabel "c9-C18:1, oleic acid"@en , "c9-C18:1, oliezuur"@nl ;
+    skos:definition "c9-C18:1 (oleic acid) as a share of the total fatty acids of the sample."@en , "c9-C18:1 (oliezuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "cis_9_c18_1" ;
+    skos:altLabel "c9-C18:1" , "c9-C18:1" , "oleic acid" , "oliezuur" .
+
+serv:cis_11_c18_1 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "cis_11_c18_1" ;
+    skos:prefLabel "c11-C18:1, cis-vaccenic acid"@en , "c11-C18:1, cis-vacceenzuur"@nl ;
+    skos:definition "c11-C18:1 (cis-vaccenic acid) as a share of the total fatty acids of the sample."@en , "c11-C18:1 (cis-vacceenzuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "cis_11_c18_1" ;
+    skos:altLabel "c11-C18:1" , "c11-C18:1" , "cis-vaccenic acid" , "cis-vacceenzuur" ;
+    serv:lanuproName "cis_11_c18_1" .
+
+serv:n_6_c18_2 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "n_6_c18_2" ;
+    skos:prefLabel "C18:2n-6, linoleic acid"@en , "C18:2n-6, linolzuur"@nl ;
+    skos:definition "C18:2n-6 (linoleic acid) as a share of the total fatty acids of the sample."@en , "C18:2n-6 (linolzuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "n_6_c18_2" ;
+    skos:altLabel "C18:2n-6" , "18:2n-6" , "linoleic acid" , "linolzuur" ;
+    serv:lanuproName "n_6_c18_2" .
+
+serv:n_3_c18_3 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "n_3_c18_3" ;
+    skos:prefLabel "C18:3n-3, alpha-linolenic acid"@en , "C18:3n-3, alfa-linoleenzuur"@nl ;
+    skos:definition "C18:3n-3 (alpha-linolenic acid) as a share of the total fatty acids of the sample."@en , "C18:3n-3 (alfa-linoleenzuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "n_3_c18_3" ;
+    skos:altLabel "C18:3n-3" , "18:3n-3" , "alpha-linolenic acid" , "alfa-linoleenzuur" ;
+    serv:lanuproName "n_3_c18_3" .
+
+serv:c20_0 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "c20_0" ;
+    skos:prefLabel "C20:0, arachidic acid"@en , "C20:0, arachinezuur"@nl ;
+    skos:definition "C20:0 (arachidic acid) as a share of the total fatty acids of the sample."@en , "C20:0 (arachinezuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "c20_0" ;
+    skos:altLabel "C20:0" , "20:0" , "arachidic acid" , "arachinezuur" ;
+    serv:lanuproName "c20_0" .
+
+serv:n_6_c20_4 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "n_6_c20_4" ;
+    skos:prefLabel "C20:4n-6, arachidonic acid"@en , "C20:4n-6, arachidonzuur"@nl ;
+    skos:definition "C20:4n-6 (arachidonic acid) as a share of the total fatty acids of the sample."@en , "C20:4n-6 (arachidonzuur) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "n_6_c20_4" ;
+    skos:altLabel "C20:4n-6" , "20:4n-6" , "arachidonic acid" , "arachidonzuur" ;
+    serv:lanuproName "n_6_c20_4" .
+
+serv:n_3_c20_5 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "n_3_c20_5" ;
+    skos:prefLabel "C20:5n-3, eicosapentaenoic acid, EPA"@en , "C20:5n-3, eicosapentaeenzuur, EPA"@nl ;
+    skos:definition "C20:5n-3 (eicosapentaenoic acid, EPA) as a share of the total fatty acids of the sample."@en , "C20:5n-3 (eicosapentaeenzuur, EPA) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "n_3_c20_5" ;
+    skos:altLabel "C20:5n-3" , "20:5n-3" , "eicosapentaenoic acid" , "eicosapentaeenzuur" ;
+    serv:lanuproName "n_3_c20_5" .
+
+serv:n_3_c22_5 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "n_3_c22_5" ;
+    skos:prefLabel "C22:5n-3, docosapentaenoic acid, DPA"@en , "C22:5n-3, docosapentaeenzuur, DPA"@nl ;
+    skos:definition "C22:5n-3 (docosapentaenoic acid, DPA) as a share of the total fatty acids of the sample."@en , "C22:5n-3 (docosapentaeenzuur, DPA) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "n_3_c22_5" ;
+    skos:altLabel "C22:5n-3" , "22:5n-3" , "docosapentaenoic acid" , "docosapentaeenzuur" ;
+    serv:lanuproName "n_3_c22_5" .
+
+serv:n_3_c22_6 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "n_3_c22_6" ;
+    skos:prefLabel "C22:6n-3, docosahexaenoic acid, DHA"@en , "C22:6n-3, docosahexaeenzuur, DHA"@nl ;
+    skos:definition "C22:6n-3 (docosahexaenoic acid, DHA) as a share of the total fatty acids of the sample."@en , "C22:6n-3 (docosahexaeenzuur, DHA) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "n_3_c22_6" ;
+    skos:altLabel "C22:6n-3" , "22:6n-3" , "docosahexaenoic acid" , "docosahexaeenzuur" ;
+    serv:lanuproName "n_3_c22_6" .
+
+serv:sfa a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "sfa" ;
+    skos:prefLabel "SFA, saturated fatty acids"@en , "SFA, verzadigde vetzuren"@nl ;
+    skos:definition "SFA (saturated fatty acids) as a share of the total fatty acids of the sample."@en , "SFA (verzadigde vetzuren) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "sfa" ;
+    skos:altLabel "SFA" , "SFA" , "saturated fatty acids" , "verzadigde vetzuren" ;
+    serv:lanuproName "sfa" .
+
+serv:mufa a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "mufa" ;
+    skos:prefLabel "MUFA, monounsaturated fatty acids"@en , "MUFA, enkelvoudig onverzadigde vetzuren"@nl ;
+    skos:definition "MUFA (monounsaturated fatty acids) as a share of the total fatty acids of the sample."@en , "MUFA (enkelvoudig onverzadigde vetzuren) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "mufa" ;
+    skos:altLabel "MUFA" , "MUFA" , "monounsaturated fatty acids" , "enkelvoudig onverzadigde vetzuren" ;
+    serv:lanuproName "mufa" .
+
+serv:pufa a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "pufa" ;
+    skos:prefLabel "PUFA, polyunsaturated fatty acids"@en , "PUFA, meervoudig onverzadigde vetzuren"@nl ;
+    skos:definition "PUFA (polyunsaturated fatty acids) as a share of the total fatty acids of the sample."@en , "PUFA (meervoudig onverzadigde vetzuren) als aandeel in de totale vetzuren van het staal."@nl ;
+    serv:hasQuantity serv:q_share_of_fatty_acids ;
+    serv:standardUnit serv:u_g_per_100g_fa ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 100 ;
+    serv:inDomain serv:domain_fatty_acids ;
+    serv:columnNameNl "pufa" ;
+    skos:altLabel "PUFA" , "PUFA" , "polyunsaturated fatty acids" , "meervoudig onverzadigde vetzuren" ;
+    serv:lanuproName "pufa" .
+
+#################### One recorded value (used by the validity rules) ####################
+serv:Observation a owl:Class ; rdfs:label "Recorded value"@en , "Geregistreerde waarde"@nl ; rdfs:comment "One value of one variable, as typed, with its unit and level."@en .
+serv:ofVariable a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain serv:Observation ; rdfs:range serv:Variable .
+serv:inUnit a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain serv:Observation ; rdfs:range serv:Unit .
+serv:atLevel a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain serv:Observation ; rdfs:range serv:Level .
+serv:value a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain serv:Observation ; rdfs:range xsd:decimal .
+serv:onDay a owl:DatatypeProperty ; rdfs:domain serv:Observation ; rdfs:range xsd:integer .

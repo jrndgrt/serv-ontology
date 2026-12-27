@@ -6,7 +6,7 @@ An ontology of measurements in animal trials (variables, units with conversions,
 |---|---|
 | `INSTALL.md` | how to install, use and update the panel |
 | `ontologies/` | the published versions of the ontology and their list; the panel reads them from here |
-| `serv_ontology.ttl` | the first published ontology, 0.1.0 (Turtle) |
+| `serv_ontology.ttl` | the newest published ontology, 0.4.0 (Turtle) |
 | `serv_shapes.ttl` | the validity rules (SHACL) |
 | `taskpane.html` | the Excel panel, one page with the ontology and the Turtle reader N3.js (MIT, `N3_LICENSE.md`) inside |
 | `manifest.xml` | the file Excel needs to show the panel |

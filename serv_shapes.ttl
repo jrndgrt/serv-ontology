@@ -1,4 +1,4 @@
-# Validity rules (SHACL) for the SERV ontology. Version 0.1.0 (2026-12-27).
+# Validity rules (SHACL) for the SERV ontology. Version 0.4.0 (2026-12-27).
 # Part 1 checks the ontology itself, each time it is changed. Part 2 checks recorded values.
 @prefix serv: <https://example.org/serv/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -51,3 +51,17 @@ serv:ObservationShape a sh:NodeShape ; sh:targetClass serv:Observation ;
             SELECT $this WHERE { $this serv:ofVariable ?v ; serv:inUnit ?u ; serv:value ?x .
               ?v serv:standardUnit ?su ; serv:plausibleMin ?mn ; serv:plausibleMax ?mx . ?u serv:factorToBase ?f . ?su serv:factorToBase ?fs .
               BIND (?x * ?f / ?fs AS ?std) FILTER (?std < ?mn || ?std > ?mx) }""" ] .
+
+#################### Part 3: time ####################
+serv:ObservationTimeShape a sh:NodeShape ; sh:targetClass serv:Observation ;
+    sh:sparql [ sh:message "A trial day must say which event it counts from." ;
+        sh:select """PREFIX serv: <https://example.org/serv/>
+            SELECT $this WHERE { $this serv:onDay ?d . FILTER NOT EXISTS { $this serv:countedFrom ?e } }""" ] .
+serv:StartShape a sh:NodeShape ; sh:targetClass serv:Start ;
+    sh:property [ sh:path serv:perLevel ; sh:class serv:Level ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "An event needs the level at which its date is set." ] .
+
+#################### Part 4: categories ####################
+serv:VariableCategoryShape a sh:NodeShape ; sh:targetClass serv:Variable ;
+    sh:property [ sh:path serv:inDomain ; sh:class serv:Domain ; sh:minCount 1 ; sh:message "A variable needs at least one category." ] .
+serv:DomainShape a sh:NodeShape ; sh:targetClass serv:Domain ;
+    sh:property [ sh:path skos:prefLabel ; sh:minCount 2 ; sh:message "A category needs an English and a Dutch name." ] .
