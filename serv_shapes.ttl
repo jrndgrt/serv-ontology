@@ -1,0 +1,53 @@
+# Validity rules (SHACL) for the SERV ontology. Version 0.1.0 (2026-12-27).
+# Part 1 checks the ontology itself, each time it is changed. Part 2 checks recorded values.
+@prefix serv: <https://example.org/serv/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+#################### Part 1: the ontology itself ####################
+serv:VariableShape a sh:NodeShape ; sh:targetClass serv:Variable ;
+    sh:property [ sh:path serv:columnName ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[a-z][a-z0-9_]*$" ; sh:message "A variable needs one standard name, lowercase with underscores." ] ;
+    sh:property [ sh:path skos:prefLabel ; sh:languageIn ( "en" "nl" ) ; sh:uniqueLang true ; sh:minCount 2 ; sh:message "A variable needs one English and one Dutch label." ] ;
+    sh:property [ sh:path skos:definition ; sh:minCount 1 ; sh:message "A variable needs a definition." ] ;
+    sh:property [ sh:path serv:hasQuantity ; sh:class serv:Quantity ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A variable has exactly one kind of quantity." ] ;
+    sh:property [ sh:path serv:standardUnit ; sh:class serv:Unit ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A variable has exactly one standard unit." ] ;
+    sh:property [ sh:path serv:collectedAtLevel ; sh:class serv:Level ; sh:minCount 1 ; sh:message "A variable needs at least one level." ] ;
+    sh:property [ sh:path serv:hasTiming ; sh:class serv:Timing ; sh:minCount 1 ; sh:message "A variable needs a timing." ] ;
+    sh:property [ sh:path serv:valueType ; sh:in ( "continuous" "count" "incidence" "score" ) ; sh:minCount 1 ; sh:message "Type of value must be continuous, count, incidence or score." ] ;
+    sh:sparql [ sh:message "The standard unit of a variable must be a unit of its kind of quantity." ;
+        sh:select """PREFIX serv: <https://example.org/serv/>
+            SELECT $this WHERE { $this serv:hasQuantity ?q ; serv:standardUnit ?u . ?u serv:ofQuantity ?q2 . FILTER (?q != ?q2) }""" ] ;
+    sh:sparql [ sh:message "The lowest plausible value must be below the highest." ;
+        sh:select """PREFIX serv: <https://example.org/serv/>
+            SELECT $this WHERE { $this serv:plausibleMin ?a ; serv:plausibleMax ?b . FILTER (?a >= ?b) }""" ] .
+
+serv:UnitShape a sh:NodeShape ; sh:targetClass serv:Unit ;
+    sh:property [ sh:path serv:symbol ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A unit needs one symbol." ] ;
+    sh:property [ sh:path serv:ofQuantity ; sh:class serv:Quantity ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A unit belongs to exactly one kind of quantity." ] ;
+    sh:property [ sh:path serv:factorToBase ; sh:minExclusive 0 ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A unit needs one factor to the base unit, above zero." ] ;
+    sh:property [ sh:path skos:prefLabel ; sh:languageIn ( "en" "nl" ) ; sh:uniqueLang true ; sh:minCount 2 ; sh:message "A unit needs one English and one Dutch label." ] .
+
+serv:QuantityShape a sh:NodeShape ; sh:targetClass serv:Quantity ;
+    sh:property [ sh:path serv:baseUnit ; sh:class serv:Unit ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A kind of quantity has exactly one base unit." ] ;
+    sh:sparql [ sh:message "The base unit must have factor 1 and belong to this kind of quantity." ;
+        sh:select """PREFIX serv: <https://example.org/serv/>
+            SELECT $this WHERE { $this serv:baseUnit ?u . ?u serv:factorToBase ?f ; serv:ofQuantity ?q . FILTER (?f != 1 || ?q != $this) }""" ] .
+
+#################### Part 2: recorded values ####################
+serv:ObservationShape a sh:NodeShape ; sh:targetClass serv:Observation ;
+    sh:property [ sh:path serv:ofVariable ; sh:class serv:Variable ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "The variable is not in the ontology." ] ;
+    sh:property [ sh:path serv:inUnit ; sh:class serv:Unit ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "The unit is not in the ontology." ] ;
+    sh:property [ sh:path serv:atLevel ; sh:class serv:Level ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "The level is not in the ontology." ] ;
+    sh:property [ sh:path serv:value ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A recorded value needs exactly one number." ] ;
+    sh:sparql [ sh:message "This unit cannot be used for this variable: it is of another kind of quantity." ;
+        sh:select """PREFIX serv: <https://example.org/serv/>
+            SELECT $this WHERE { $this serv:ofVariable ?v ; serv:inUnit ?u . ?v serv:hasQuantity ?q . ?u serv:ofQuantity ?q2 . FILTER (?q != ?q2) }""" ] ;
+    sh:sparql [ sh:message "This variable is not collected at this level." ;
+        sh:select """PREFIX serv: <https://example.org/serv/>
+            SELECT $this WHERE { $this serv:ofVariable ?v ; serv:atLevel ?l . FILTER NOT EXISTS { ?v serv:collectedAtLevel ?l } }""" ] ;
+    sh:sparql [ sh:message "The value, converted to the standard unit, is outside the plausible range of the variable." ;
+        sh:select """PREFIX serv: <https://example.org/serv/>
+            SELECT $this WHERE { $this serv:ofVariable ?v ; serv:inUnit ?u ; serv:value ?x .
+              ?v serv:standardUnit ?su ; serv:plausibleMin ?mn ; serv:plausibleMax ?mx . ?u serv:factorToBase ?f . ?su serv:factorToBase ?fs .
+              BIND (?x * ?f / ?fs AS ?std) FILTER (?std < ?mn || ?std > ?mx) }""" ] .

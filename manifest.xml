@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="TaskPaneApp">
+  <Id>6f0c1c3e-8d2a-4a57-9b1e-5e7a2c40d101</Id>
+  <Version>0.1.0.0</Version>
+  <ProviderName>SERV service contract research</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="SERV columns"/>
+  <Description DefaultValue="Pick standard column names, units and levels from the SERV ontology."/>
+  <Hosts><Host Name="Workbook"/></Hosts>
+  <Requirements><Sets DefaultMinVersion="1.8"><Set Name="ExcelApi" MinVersion="1.8"/></Sets></Requirements>
+  <DefaultSettings><SourceLocation DefaultValue="https://jrndgrt.github.io/serv-ontology/taskpane.html"/></DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+</OfficeApp>
