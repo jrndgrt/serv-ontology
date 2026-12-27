@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SERV columns</title>
-<meta name="claude:search" content="Preview of an Excel side panel that adds standard column names from an ontology of animal trial measurements. Pick a variable, a unit and a level, add the column to a practice sheet, check values and convert them to standard units. English and Dutch.">
+<meta name="claude:search" content="Preview of an Excel side panel that adds standard column names from an ontology of animal trial measurements. Choose a wide or long layout, pick a variable, a unit and a level, add the column to a practice sheet, check values and convert them to standard units. English and Dutch.">
 <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 <style>
   :root { --ink:#1f2933; --muted:#5f6c7b; --line:#d5dbe1; --accent:#1e5f8a; --soft:#eef4f8; --warn:#b42318; --ok:#1a7f4b; }
@@ -27,6 +27,7 @@
   #list .item:hover { background:var(--soft); } #list .item.sel { background:#d9e8f2; }
   #list .item code { color:var(--muted); font-size:12px; }
   #card { border:1px solid var(--line); border-radius:6px; padding:10px; margin-top:8px; }
+  .lbl { display:block; font-size:12px; color:var(--muted); margin:8px 0 2px; }
   #card label { display:block; font-size:12px; color:var(--muted); margin:8px 0 2px; }
   #preview { font-family:Consolas, monospace; background:var(--soft); padding:6px 8px; border-radius:6px; margin:10px 0; word-break:break-all; }
   #msg { margin-top:10px; padding:8px; border-radius:6px; background:var(--soft); white-space:pre-wrap; font-size:13px; }
@@ -56,6 +57,14 @@
   <div id="pane">
     <div class="row"><div><h1>SERV columns</h1><div class="muted" id="version"></div></div>
       <select id="lang" style="flex:0 0 70px"><option value="en">EN</option><option value="nl">NL</option></select></div>
+    <h2 id="t_lay"></h2>
+    <select id="lay" style="width:100%"></select>
+    <div class="muted" id="t_layhelp" style="margin-top:4px"></div>
+    <label class="lbl" id="t_event" for="event"></label><select id="event" style="width:100%"></select>
+    <label class="lbl" id="t_eventdate" for="eventdate"></label><input id="eventdate" type="date" style="width:100%">
+    <div class="muted" id="t_eventhelp" style="margin-top:4px"></div>
+    <div id="longtools" style="display:none"><label class="lbl" id="t_field" for="field"></label>
+      <div class="row"><select id="field"></select><button id="addfield" style="flex:0 0 auto"></button></div></div>
     <h2 id="t_pick"></h2>
     <input id="search" type="search">
     <div id="list"></div>
@@ -69,6 +78,7 @@
       <div class="row" id="days"><div><label id="t_day1" for="day1"></label><input id="day1" type="number" step="1"></div>
         <div id="day2box"><label id="t_day2" for="day2"></label><input id="day2" type="number" step="1"></div></div>
       <div id="preview"></div>
+      <div class="muted" id="c_hint"></div>
       <div class="muted" id="target"></div>
       <button class="primary" id="add" style="width:100%; margin-top:6px"></button>
     </div>
@@ -80,6 +90,7 @@
     <div class="row" style="margin-bottom:6px"><select id="versions"></select><button id="newest" style="flex:0 0 auto"></button></div>
     <div class="muted" id="t_ontohelp"></div>
     <input id="file" type="file" accept=".ttl" style="width:100%; margin-top:6px">
+    <label id="autoopenbox" class="muted" style="display:none; margin-top:10px"><input type="checkbox" id="autoopen"> <span id="t_autoopen"></span></label>
     <div class="muted" id="panelversion" style="margin-top:14px"></div>
   </div>
 </div>
@@ -610,6 +621,20 @@ safe-buffer/index.js:
   const RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
   const OWL = "http://www.w3.org/2002/07/owl#";
 
+  const LEVEL_ORDER = ["study", "round", "group", "pen", "animal"];
+  const EVENTS = [
+    { name: "study_start", en: "start of the experiment", nl: "start van de proef", level: "study" }, { name: "round_start", en: "start of the round", nl: "start van de ronde", level: "round" },
+    { name: "placement", en: "placement", nl: "opzet", level: "pen" }, { name: "diet_change", en: "change of diet", nl: "voederwissel", level: "pen" },
+    { name: "weaning", en: "weaning", nl: "spenen", level: "group" }, { name: "birth", en: "birth", nl: "geboorte", level: "animal" },
+    { name: "farrowing", en: "farrowing", nl: "werpen", level: "animal" }, { name: "insemination", en: "insemination", nl: "inseminatie", level: "animal" }];
+  const FIELD_ORDER = ["trial_day", "trial_day_to", "date", "timestamp", "event_date"];
+  const FIELDS = [
+    { name: "trial_day", name_nl: "proefdag", type: "integer", en: "Day of the trial", nl: "Proefdag" },
+    { name: "trial_day_to", name_nl: "proefdag_tot", type: "integer", en: "Last day of the period", nl: "Laatste dag van de periode" },
+    { name: "date", name_nl: "datum", type: "date", en: "Date of the observation", nl: "Datum van de waarneming" },
+    { name: "timestamp", name_nl: "tijdstip", type: "datetime", en: "Date and time of the observation", nl: "Datum en tijdstip van de waarneming" },
+    { name: "event_date", name_nl: "datum_gebeurtenis", type: "date", en: "Date of the event", nl: "Datum van de gebeurtenis" }];
+
   function parse(turtle, N3lib) {
     const store = new N3lib.Store(new N3lib.Parser().parse(turtle));
     const objs = (s, p) => store.getObjects(s, p, null);
@@ -643,12 +668,23 @@ safe-buffer/index.js:
         derivedFrom: names(s, "derivedFrom"), synonyms: objs(s, SKOS + "altLabel").map(o => o.value),
       });
     });
+    // Events from which trial days are counted, and the columns that say when a value was observed.
+    // An ontology without them (version 0.1.0) gets the built-in generic list, so the panel works the same.
+    onto.events = ofType("Start").filter(s => one(s, SERV + "perLevel")).map(s => ({ name: name(s).replace(/^start_/, ""), en: lang(s, SKOS + "prefLabel", "en"),
+      nl: lang(s, SKOS + "prefLabel", "nl"), level: name(one(s, SERV + "perLevel")).replace(/^level_/, "") }));
+    if (!onto.events.length) onto.events = EVENTS.map(e => Object.assign({}, e));
+    onto.fields = ofType("Field").map(s => ({ name: name(s), name_nl: val(s, SERV + "columnNameNl"), type: val(s, SERV + "dataType"),
+      en: lang(s, SKOS + "prefLabel", "en"), nl: lang(s, SKOS + "prefLabel", "nl") }));
+    if (!onto.fields.length) onto.fields = FIELDS.map(f => Object.assign({}, f));
+    onto.fields.sort((a, b) => FIELD_ORDER.indexOf(a.name) - FIELD_ORDER.indexOf(b.name));
+    onto.fieldByAnyName = {}; onto.fields.forEach(f => { onto.fieldByAnyName[f.name] = f; onto.fieldByAnyName[f.name_nl] = f; });
     onto.variables.sort((a, b) => (a.domain + a.name).localeCompare(b.domain + b.name));
     onto.variables.forEach(v => { v.name_nl = slug(v.nl) || v.name; });
     onto.byName = Object.fromEntries(onto.variables.map(v => [v.name, v]));
     // a Dutch name leads to the same variable; an English name wins if the two ever clash
     onto.byAnyName = Object.assign(Object.fromEntries(onto.variables.map(v => [v.name_nl, v])), onto.byName);
     onto.bySymbol = Object.fromEntries(Object.values(onto.units).map(u => [u.symbol, u]));
+    onto.events.sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level) || a.name.localeCompare(b.name));
     return onto;
   }
 
@@ -696,26 +732,125 @@ safe-buffer/index.js:
     return "";
   }
 
-  root.ServOntology = { parse, convert, header, parseHeader, rangeIn, checkValue, slug };
+  // ---------- time: long and wide layout ----------
+  // Wide: the day is in the column name ("body_weight d21 [kg]"), one column per moment.
+  // Long: one row per moment, with a column trial_day, date or timestamp, and no day in the names ("body_weight [kg]").
+  const DAY = 86400000;
+  const blank = x => x === "" || x == null || String(x).trim() === "";
+  function fieldOf(onto, text) { return onto.fieldByAnyName[String(text || "").trim()] || null; }
+  function layoutOf(onto, headers) {
+    let long = false, wide = false;
+    headers.forEach(h => {
+      const f = fieldOf(onto, h); if (f && f.name !== "event_date") long = true;
+      const c = f ? null : parseHeader(onto, h); if (c && c.dayFrom !== "") wide = true;
+    });
+    return long && wide ? "mixed" : long ? "long" : wide ? "wide" : "";
+  }
+  // A date as typed or as Excel stores it (a day number) -> milliseconds, or NaN. Day first when written with slashes, as in Belgium.
+  function toTime(x) {
+    if (blank(x)) return NaN;
+    if (typeof x === "number") return Math.round((x - 25569) * DAY);
+    const s = String(x).trim();
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
+    if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+    m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s);
+    if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+    if (/^\d+([.,]\d+)?$/.test(s)) return Math.round((Number(s.replace(",", ".")) - 25569) * DAY);
+    return NaN;
+  }
+  const dayOf = ms => Math.floor(ms / DAY) * DAY;
+  const isoDate = ms => new Date(ms).toISOString().slice(0, 10);
+  const isoStamp = ms => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+  const dateToDay = (date, eventDate) => Math.round((dayOf(toTime(date)) - dayOf(toTime(eventDate))) / DAY);
+  const dayToDate = (day, eventDate) => isoDate(dayOf(toTime(eventDate)) + Number(day) * DAY);
+  function checkField(field, raw) {
+    if (blank(raw)) return "";
+    if (field.type === "integer") { const x = Number(String(raw).replace(",", ".")); return Number.isInteger(x) ? "" : "a day must be a whole number"; }
+    return isNaN(toTime(raw)) ? "not a date" : "";
+  }
+
+  // One standard result from either layout: one row per unit and moment, standard English names, standard units.
+  // opts: { event: name of the event the days count from, eventDate: its date when it is one date for the whole sheet }.
+  // Returns { headers, rows, layout, usesDays } or { error: "mixed" } or { error: "event" } (days are used and no event was named).
+  function toStandard(onto, data, opts) {
+    opts = opts || {};
+    const layout = layoutOf(onto, data.headers);
+    if (layout === "mixed") return { error: "mixed" };
+    const fields = data.headers.map(h => fieldOf(onto, h)), cols = data.headers.map((h, j) => fields[j] ? null : parseHeader(onto, h));
+    const idCols = data.headers.map((h, j) => j).filter(j => !fields[j] && !cols[j] && (data.headers[j] !== "" || data.rows.some(r => !blank(r[j]))));
+    const at = n => fields.findIndex(f => f && f.name === n);
+    const iDay = at("trial_day"), iTo = at("trial_day_to"), iDate = at("date"), iStamp = at("timestamp"), iEv = at("event_date");
+    const vars = []; cols.forEach(c => { if (c && vars.indexOf(c.variable) < 0) vars.push(c.variable); });
+    const num = x => { if (blank(x)) return ""; const n = typeof x === "number" ? x : Number(String(x).replace(",", ".")); return isFinite(n) ? n : x; };
+    const std = (c, x) => { if (blank(x)) return ""; const n = num(x); return typeof n === "number" ? Number(convert(onto, n, c.unit, onto.byName[c.variable].standardUnit).toPrecision(12)) : x; };
+    const out = []; let usesDays = false, anyStamp = false;
+    data.rows.forEach(r => {
+      // the moments in this row: one in the long layout, one per day or period named in the column names in the wide layout
+      const moments = {};
+      cols.forEach((c, j) => {
+        if (!c || blank(r[j])) return;
+        const key = c.dayFrom + "|" + c.dayTo;
+        (moments[key] = moments[key] || { day: c.dayFrom, to: c.dayTo, values: {} }).values[c.variable] = std(c, r[j]);
+      });
+      Object.keys(moments).forEach(key => {
+        const m = moments[key];
+        let day = m.day, to = m.to, date = NaN, stamp = NaN;
+        if (layout === "long") { day = iDay < 0 ? "" : num(r[iDay]); to = iTo < 0 ? "" : num(r[iTo]); date = iDate < 0 ? NaN : toTime(r[iDate]); stamp = iStamp < 0 ? NaN : toTime(r[iStamp]); }
+        if (day !== "" || to !== "") usesDays = true;
+        let ev = iEv >= 0 && !blank(r[iEv]) ? toTime(r[iEv]) : toTime(opts.eventDate);
+        if (!isNaN(ev)) ev = dayOf(ev);
+        if (isNaN(date) && !isNaN(stamp)) date = stamp;
+        if (!isNaN(date)) date = dayOf(date);
+        const last = to !== "" ? to : day;
+        if (isNaN(date) && typeof last === "number" && !isNaN(ev)) date = ev + last * DAY;
+        else if (day === "" && !isNaN(date) && !isNaN(ev)) day = Math.round((date - ev) / DAY);
+        if (!isNaN(stamp)) anyStamp = true;
+        out.push({ ids: idCols.map(j => blank(r[j]) ? "" : r[j]), day: day, to: to, date: isNaN(date) ? "" : isoDate(date), stamp: isNaN(stamp) ? "" : isoStamp(stamp),
+          ev: isNaN(ev) ? "" : isoDate(ev), values: m.values });
+      });
+    });
+    if (usesDays && !opts.event) return { error: "event" };
+    // the same order whatever the layout: units as they first appear, then by day
+    const first = {}; out.forEach(o => { const k = JSON.stringify(o.ids); if (!(k in first)) first[k] = Object.keys(first).length; });
+    const n = x => typeof x === "number" ? x : -Infinity;
+    out.sort((a, b) => first[JSON.stringify(a.ids)] - first[JSON.stringify(b.ids)] || (n(a.day) - n(b.day) || 0) || (n(a.to) - n(b.to) || 0) || (a.date + a.stamp).localeCompare(b.date + b.stamp));
+    const headers = idCols.map(j => data.headers[j]).concat(["event", "event_date", "trial_day", "trial_day_to", "date"], anyStamp ? ["timestamp"] : [],
+      vars.map(v => v + " [" + onto.units[onto.byName[v].standardUnit].symbol + "]"));
+    const rows = out.map(o => o.ids.concat([usesDays || o.ev ? (opts.event || "") : "", o.ev, o.day, o.to, o.date], anyStamp ? [o.stamp] : [], vars.map(v => v in o.values ? o.values[v] : "")));
+    return { headers: headers, rows: rows, layout: layout || "wide", usesDays: usesDays };
+  }
+
+  root.ServOntology = { fieldOf, layoutOf, toTime, dateToDay, dayToDate, checkField, toStandard, parse, convert, header, parseHeader, rangeIn, checkValue, slug };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
 <script>// The panel. Works inside Excel (Office.js) and, without Excel, on a small practice sheet in the page.
 (function () {
   "use strict";
-  const PANEL_VERSION = "0.2.0";
+  const PANEL_VERSION = "0.3.0";
   const S = window.ServOntology;
   const $ = id => document.getElementById(id);
   const TEXT = {
     en: { banner: "Preview outside Excel. The table on this side stands in for the Excel sheet; the panel is what staff see inside Excel. Click a column to put the cursor there. Numbers are made up.",
-      sheet: "Practice sheet", std: "Sheet in standard units (made by the panel)", pick: "1. Choose what you measured", search: "Search, for example weight or gewicht",
+      sheet: "Practice sheet", std: "Sheet in standard units (made by the panel)", pick: "2. Choose what you measured",
+      lay: "1. Layout and time", wide: "Wide: the day is in the column name", long: "Long: one row per moment, with a column for the day or date",
+      layWide: "One column per moment, for example body_weight d0 [kg] and body_weight d21 [kg].",
+      layLong: "One row per unit and moment. The names carry no day, for example body_weight [kg]. Add a column for the day, the date or the time stamp below.",
+      event: "Days count from", chooseEvent: "choose the event", perLevel: l => "date set per " + l, eventdate: "Date of this event (optional)",
+      eventhelp: "With this date the panel calculates dates from days and days from dates. If the date differs per row, for example a birth date per animal, add the column for the date of the event.",
+      field: "Add a time column at the cursor", addfield: "Add", needEvent: "First choose from which event the days count, in section 1.",
+      mixed: "This sheet has days in the column names and also a column for the day or the date. Use one of the two. Nothing was changed.",
+      isWide: "This sheet already has days in the column names, so it stays wide. Nothing is lost or changed. To continue in the long layout, click Convert to standard units: that makes a long copy of the sheet.",
+      isLong: "This sheet already has a column for the day or the date, so it stays long. Nothing is lost or changed.",
+      fieldExists: "This sheet already has this time column.", autoopen: "Open this panel by itself with this workbook",
+      hintDay: f => "The day goes in the column " + f + ".", hintPeriod: (a, b) => "The first day goes in the column " + a + ", the last day in " + b + ".", search: "Search, for example weight or gewicht",
       unit: "Unit you write down", level: "Collected on", timing: "Timing", day: "Day of the trial", from: "From day", to: "To day",
-      tools: "2. When the sheet is filled", check: "Check values", standard: "Convert to standard units",
+      tools: "3. When the sheet is filled", check: "Check values", standard: "Convert to standard units",
       onto: "Ontology", newest: "Load newest", newestMark: " (newest)", embedded: v => v + " (inside the panel)", draft: v => v + " (file you chose)",
-      ontohelp: "The list shows the published versions. To try a draft that is not published, choose its .ttl file below.",
+      ontohelp: "If you want to try your own ontology, upload your .ttl file below.",
       stdunit: "standard unit", calc: "Calculated from", added: "Column made: ", changed: "Column changed: ", exists: "This name is already used in another column of this sheet.",
       same: "This column already has this name.", noCols: "No columns from the ontology on this sheet yet.",
       allGood: n => "Checked " + n + " values in ontology columns. Nothing wrong found.", problems: n => n + " value(s) need a look (marked red):",
-      done: "Made the sheet in standard units, with the standard English names. What was typed is unchanged.",
+      done: "Made the sheet in standard units: one row per unit and moment, with the standard English names. What was typed is unchanged.",
       loaded: v => "Ontology version " + v + " loaded.", version: (v, n) => "Ontology version " + v + ", " + n + " variables", needDay: "Fill in the day.",
       tgtNew: c => "Cursor in column " + c + ", which has no name yet.", tgtOld: (c, h) => "Cursor in column " + c + ", now named: " + h,
       addNew: c => "Put this name in column " + c, addChange: c => "Change the name of column " + c,
@@ -725,17 +860,28 @@ safe-buffer/index.js:
       bConvert: (a, b) => "Convert the values from " + a + " to " + b, bKeep: b => "Keep the values: they were typed in " + b, bYes: "Yes, change the name", bCancel: "Cancel",
       converted: (n, k) => n + " value(s) converted" + (k ? ", " + k + " left as typed because they are not numbers" : "") + ".", cancelled: "Nothing was changed.",
       panel: "Panel version ", noList: "The list of published versions could not be read; the version inside the panel is used.",
-      reason: { "not a number": "not a number", "a count must be a whole number": "a count must be a whole number", "below the plausible range": "below the plausible range", "above the plausible range": "above the plausible range" } },
+      reason: { "a day must be a whole number": "a day must be a whole number", "not a date": "not a date", "not a number": "not a number", "a count must be a whole number": "a count must be a whole number", "below the plausible range": "below the plausible range", "above the plausible range": "above the plausible range" } },
     nl: { banner: "Voorbeeld buiten Excel. De tabel aan deze kant staat in de plaats van het Excel-blad; het paneel is wat medewerkers in Excel zien. Klik op een kolom om de cursor daar te zetten. De cijfers zijn verzonnen.",
-      sheet: "Oefenblad", std: "Blad in standaardeenheden (gemaakt door het paneel)", pick: "1. Kies wat je gemeten hebt", search: "Zoek, bijvoorbeeld gewicht of weight",
+      sheet: "Oefenblad", std: "Blad in standaardeenheden (gemaakt door het paneel)", pick: "2. Kies wat je gemeten hebt",
+      lay: "1. Indeling en tijd", wide: "Breed: de dag staat in de kolomnaam", long: "Lang: één rij per moment, met een kolom voor de dag of datum",
+      layWide: "Eén kolom per moment, bijvoorbeeld lichaamsgewicht d0 [kg] en lichaamsgewicht d21 [kg].",
+      layLong: "Eén rij per eenheid en moment. De namen bevatten geen dag, bijvoorbeeld lichaamsgewicht [kg]. Voeg hieronder een kolom toe voor de dag, de datum of het tijdstip.",
+      event: "Dagen tellen vanaf", chooseEvent: "kies de gebeurtenis", perLevel: l => "datum per " + l, eventdate: "Datum van deze gebeurtenis (optioneel)",
+      eventhelp: "Met deze datum berekent het paneel datums uit dagen en dagen uit datums. Verschilt de datum per rij, bijvoorbeeld een geboortedatum per dier, voeg dan de kolom voor de datum van de gebeurtenis toe.",
+      field: "Voeg een tijdkolom toe bij de cursor", addfield: "Voeg toe", needEvent: "Kies eerst vanaf welke gebeurtenis de dagen tellen, in deel 1.",
+      mixed: "Dit blad heeft dagen in de kolomnamen en ook een kolom voor de dag of de datum. Gebruik één van de twee. Er is niets gewijzigd.",
+      isWide: "Dit blad heeft al dagen in de kolomnamen en blijft dus breed. Er gaat niets verloren en er wijzigt niets. Wil je lang verder werken, klik dan op Zet om naar standaardeenheden: dat maakt een lange kopie van het blad.",
+      isLong: "Dit blad heeft al een kolom voor de dag of de datum en blijft dus lang. Er gaat niets verloren en er wijzigt niets.",
+      fieldExists: "Dit blad heeft deze tijdkolom al.", autoopen: "Open dit paneel vanzelf bij deze werkmap",
+      hintDay: f => "De dag komt in de kolom " + f + ".", hintPeriod: (a, b) => "De eerste dag komt in de kolom " + a + ", de laatste dag in " + b + ".", search: "Zoek, bijvoorbeeld gewicht of weight",
       unit: "Eenheid die je noteert", level: "Verzameld op", timing: "Tijdsaanduiding", day: "Proefdag", from: "Van dag", to: "Tot dag",
-      tools: "2. Wanneer het blad ingevuld is", check: "Controleer waarden", standard: "Zet om naar standaardeenheden",
+      tools: "3. Wanneer het blad ingevuld is", check: "Controleer waarden", standard: "Zet om naar standaardeenheden",
       onto: "Ontologie", newest: "Laad nieuwste", newestMark: " (nieuwste)", embedded: v => v + " (in het paneel)", draft: v => v + " (gekozen bestand)",
-      ontohelp: "De lijst toont de gepubliceerde versies. Kies hieronder een .ttl-bestand om een ontwerp te proberen dat niet gepubliceerd is.",
+      ontohelp: "Wil je je eigen ontologie proberen, laad dan hieronder je .ttl-bestand op.",
       stdunit: "standaardeenheid", calc: "Berekend uit", added: "Kolom gemaakt: ", changed: "Kolom gewijzigd: ", exists: "Deze naam wordt al gebruikt in een andere kolom van dit blad.",
       same: "Deze kolom heeft deze naam al.", noCols: "Nog geen kolommen uit de ontologie op dit blad.",
       allGood: n => n + " waarden in ontologiekolommen gecontroleerd. Niets fout gevonden.", problems: n => n + " waarde(n) na te kijken (rood gemarkeerd):",
-      done: "Blad in standaardeenheden gemaakt, met de Engelse standaardnamen. Wat getypt werd, is onveranderd.",
+      done: "Blad in standaardeenheden gemaakt: één rij per eenheid en moment, met de Engelse standaardnamen. Wat getypt werd, is onveranderd.",
       loaded: v => "Ontologieversie " + v + " geladen.", version: (v, n) => "Ontologieversie " + v + ", " + n + " variabelen", needDay: "Vul de dag in.",
       tgtNew: c => "Cursor in kolom " + c + ", die nog geen naam heeft.", tgtOld: (c, h) => "Cursor in kolom " + c + ", nu met naam: " + h,
       addNew: c => "Zet deze naam in kolom " + c, addChange: c => "Wijzig de naam van kolom " + c,
@@ -745,15 +891,16 @@ safe-buffer/index.js:
       bConvert: (a, b) => "Zet de waarden om van " + a + " naar " + b, bKeep: b => "Behoud de waarden: ze zijn getypt in " + b, bYes: "Ja, wijzig de naam", bCancel: "Annuleer",
       converted: (n, k) => n + " waarde(n) omgezet" + (k ? ", " + k + " gelaten zoals getypt omdat het geen getallen zijn" : "") + ".", cancelled: "Er is niets gewijzigd.",
       panel: "Paneelversie ", noList: "De lijst van gepubliceerde versies kon niet gelezen worden; de versie in het paneel wordt gebruikt.",
-      reason: { "not a number": "geen getal", "a count must be a whole number": "een aantal moet een geheel getal zijn", "below the plausible range": "onder het plausibele bereik", "above the plausible range": "boven het plausibele bereik" } },
+      reason: { "a day must be a whole number": "een dag moet een geheel getal zijn", "not a date": "geen datum", "not a number": "geen getal", "a count must be a whole number": "een aantal moet een geheel getal zijn", "below the plausible range": "onder het plausibele bereik", "above the plausible range": "boven het plausibele bereik" } },
   };
-  let lang = "en", onto = null, selected = null, sheet = null, target = null, published = [], source = "embedded";
+  let lang = "en", onto = null, selected = null, sheet = null, target = null, published = [], source = "embedded", sheetName = null;
   const t = () => TEXT[lang];
   const colLetter = i => { let s = ""; for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
   const toNumber = x => typeof x === "number" ? x : (String(x).trim() === "" ? NaN : Number(String(x).replace(",", ".")));
 
   // ---------- the sheet, two ways ----------
-  // Both give: read(), selected() -> {c, header, hasValues}, setHeader(c, header, meta, range), convertColumn(c, f), mark(cells), writeStandard(headers, rows)
+  // Both give: read(), selected() -> {c, header, hasValues, sheet}, setHeader(c, header, meta, range), note(meta), info() -> {event, eventDate, layout},
+  // convertColumn(c, f), mark(cells), writeStandard(headers, rows)
   function practiceSheet() {
     const data = { headers: ["unit_id", ""], rows: ["P01", "P02", "P03", "P04", "P05", "P06"].map(p => [p]), bad: new Set(), meta: [], sel: 1 };
     function draw() {
@@ -778,8 +925,10 @@ safe-buffer/index.js:
     draw();
     return {
       async read() { return { headers: data.headers.slice(), rows: data.rows.map(r => data.headers.map((_, j) => r[j] == null ? "" : r[j])) }; },
-      async selected() { const c = data.sel; return { c: c, header: data.headers[c] || "", hasValues: data.rows.some(r => r[c] != null && String(r[c]).trim() !== "") }; },
+      async selected() { const c = data.sel; return { c: c, sheet: "practice", header: data.headers[c] || "", hasValues: data.rows.some(r => r[c] != null && String(r[c]).trim() !== "") }; },
       async setHeader(c, header, meta) { data.headers[c] = header; data.meta.push(meta); draw(); },
+      async note(meta) { data.meta.push(meta); },
+      async info() { const m = data.meta.slice().reverse().find(x => x.event); return m ? { event: m.event, eventDate: m.eventDate || "", layout: m.layout || "" } : null; },
       async convertColumn(c, f) { let n = 0, k = 0; data.rows.forEach(r => { if (r[c] == null || String(r[c]).trim() === "") return; const x = toNumber(r[c]); if (isFinite(x)) { r[c] = f(x); n += 1; } else k += 1; }); draw(); return { n: n, k: k }; },
       async mark(cells) { data.bad = new Set(cells.map(c => c.r + "," + c.c)); draw(); },
       async writeStandard(headers, rows) {
@@ -792,7 +941,17 @@ safe-buffer/index.js:
 
   function excelSheet() {
     const META = "_serv_columns", ROWS = 5000;
-    const META_HEAD = ["SHEET", "HEADER", "VARIABLE_ID", "UNIT", "LEVEL", "TIMING", "ONTOLOGY_VERSION", "DATE", "ACTION", "OLD_HEADER", "LANGUAGE"];
+    const META_HEAD = ["SHEET", "HEADER", "VARIABLE_ID", "UNIT", "LEVEL", "TIMING", "ONTOLOGY_VERSION", "DATE", "ACTION", "OLD_HEADER", "LANGUAGE", "LAYOUT", "EVENT", "EVENT_DATE"];
+    // One more line in the hidden sheet that records what the panel did. The date of the event is written as text so Excel leaves it alone.
+    async function addMeta(ctx, ws, header, meta) {
+      let ms = ctx.workbook.worksheets.getItemOrNullObject(META); await ctx.sync();
+      if (ms.isNullObject) { ms = ctx.workbook.worksheets.add(META); ms.visibility = Excel.SheetVisibility.hidden; }
+      ms.getRangeByIndexes(0, 0, 1, META_HEAD.length).values = [META_HEAD];
+      const mu = ms.getUsedRange(); mu.load("rowCount"); await ctx.sync();
+      ms.getRangeByIndexes(mu.rowCount, 0, 1, META_HEAD.length).values = [[ws.name, header, meta.id || "", meta.unit || "", meta.level || "", meta.timing || "", meta.version,
+        new Date().toISOString().slice(0, 10), meta.action, meta.oldHeader || "", meta.lang, meta.layout || "", meta.event || "", meta.eventDate ? "'" + meta.eventDate : ""]];
+      await ctx.sync();
+    }
     return {
       async read() {
         return Excel.run(async ctx => {
@@ -806,11 +965,11 @@ safe-buffer/index.js:
       async selected() {
         return Excel.run(async ctx => {
           const ws = ctx.workbook.worksheets.getActiveWorksheet();
-          const sel = ctx.workbook.getSelectedRange(); sel.load("columnIndex"); await ctx.sync();
+          const sel = ctx.workbook.getSelectedRange(); sel.load("columnIndex"); ws.load("name"); await ctx.sync();
           const c = sel.columnIndex, head = ws.getCell(0, c); head.load("values");
           const body = ws.getRangeByIndexes(1, c, ROWS, 1).getUsedRangeOrNullObject(true); body.load("rowCount"); await ctx.sync();
           const h = head.values[0][0];
-          return { c: c, header: String(h == null ? "" : h), hasValues: !body.isNullObject };
+          return { c: c, sheet: ws.name, header: String(h == null ? "" : h), hasValues: !body.isNullObject };
         });
       },
       async setHeader(c, header, meta, range) {
@@ -822,14 +981,32 @@ safe-buffer/index.js:
             body.dataValidation.rule = { decimal: { formula1: range.min == null ? -1e12 : range.min, formula2: range.max == null ? 1e12 : range.max, operator: "Between" } };
             body.dataValidation.errorAlert = { title: "SERV", message: "Outside the plausible range for " + header + ". Check the value and the unit.", showAlert: true, style: "Warning" };
           }
-          let ms = ctx.workbook.worksheets.getItemOrNullObject(META); await ctx.sync();
-          if (ms.isNullObject) { ms = ctx.workbook.worksheets.add(META); ms.visibility = Excel.SheetVisibility.hidden; }
-          ms.getRangeByIndexes(0, 0, 1, META_HEAD.length).values = [META_HEAD];
-          const mu = ms.getUsedRange(); mu.load("rowCount"); await ctx.sync();
-          ms.getRangeByIndexes(mu.rowCount, 0, 1, META_HEAD.length).values = [[ws.name, header, meta.id, meta.unit, meta.level, meta.timing, meta.version,
-            new Date().toISOString().slice(0, 10), meta.action, meta.oldHeader || "", meta.lang]];
-          await ctx.sync();
+          await ctx.sync(); await addMeta(ctx, ws, header, meta);
         });
+      },
+      async note(meta) {
+        return Excel.run(async ctx => { const ws = ctx.workbook.worksheets.getActiveWorksheet(); ws.load("name"); await ctx.sync(); await addMeta(ctx, ws, "", meta); });
+      },
+      // What was last recorded for the active sheet: the event the days count from, its date and the layout.
+      async info() {
+        return Excel.run(async ctx => {
+          const ws = ctx.workbook.worksheets.getActiveWorksheet(); ws.load("name");
+          const ms = ctx.workbook.worksheets.getItemOrNullObject(META); await ctx.sync();
+          if (ms.isNullObject) return null;
+          const used = ms.getUsedRange(); used.load("values"); await ctx.sync();
+          const head = used.values[0].map(String), iS = head.indexOf("SHEET"), iE = head.indexOf("EVENT"), iD = head.indexOf("EVENT_DATE"), iL = head.indexOf("LAYOUT");
+          if (iE < 0) return null;
+          const row = used.values.slice(1).reverse().find(r => r[iS] === ws.name && r[iE] !== "");
+          if (!row) return null;
+          const d = row[iD];
+          return { event: String(row[iE]), eventDate: d === "" || d == null ? "" : (typeof d === "number" ? S.dayToDate(0, d) : String(d)), layout: String(row[iL] || "") };
+        });
+      },
+      // Whether this workbook opens the panel by itself. Without a value: reads it. Only where the add-in has its button on the ribbon.
+      autoOpen(value) {
+        const st = Office.context.document.settings, KEY = "Office.AutoShowTaskpaneWithDocument";
+        if (value === undefined) return st.get(KEY);
+        st.set(KEY, value); st.saveAsync();
       },
       async convertColumn(c, f) {
         return Excel.run(async ctx => {
@@ -871,12 +1048,56 @@ safe-buffer/index.js:
   // ---------- the panel ----------
   function setText() {
     const x = t();
-    [["t_banner", x.banner], ["t_sheet", x.sheet], ["t_std", x.std], ["t_pick", x.pick], ["t_unit", x.unit], ["t_level", x.level], ["t_timing", x.timing],
+    [["t_lay", x.lay], ["t_event", x.event], ["t_eventdate", x.eventdate], ["t_eventhelp", x.eventhelp], ["t_field", x.field], ["addfield", x.addfield], ["t_autoopen", x.autoopen],
+     ["t_banner", x.banner], ["t_sheet", x.sheet], ["t_std", x.std], ["t_pick", x.pick], ["t_unit", x.unit], ["t_level", x.level], ["t_timing", x.timing],
      ["t_tools", x.tools], ["check", x.check], ["standard", x.standard], ["t_onto", x.onto], ["t_ontohelp", x.ontohelp], ["newest", x.newest]].forEach(([id, s]) => { $(id).textContent = s; });
     $("search").placeholder = x.search; $("panelversion").textContent = x.panel + PANEL_VERSION;
     if (onto) $("version").textContent = x.version(onto.version, onto.variables.length);
-    drawList(); drawCard(); drawVersions(); showTarget();
+    drawTime(); drawList(); drawCard(); drawVersions(); showTarget();
   }
+  // Section 1: layout, the event the days count from, and the time columns.
+  function drawTime() {
+    if (!onto) return;
+    const x = t(), lv = n => label(onto.levels.find(l => l.name === "level_" + n || l.name === n)) || n;
+    fill($("lay"), [["wide", x.wide], ["long", x.long]], $("lay").value || "wide");
+    fill($("event"), [["", x.chooseEvent]].concat(onto.events.map(e => [e.name, label(e) + "  (" + x.perLevel(lv(e.level)) + ")"])), $("event").value);
+    fill($("field"), onto.fields.map(f => [f.name, label(f) + "  (" + (lang === "nl" ? f.name_nl : f.name) + ")"]), $("field").value || "trial_day");
+    const long = $("lay").value === "long";
+    $("t_layhelp").textContent = long ? x.layLong : x.layWide; $("longtools").style.display = long ? "" : "none";
+  }
+  const fieldName = n => { const f = onto.fields.find(x => x.name === n); return lang === "nl" ? f.name_nl : f.name; };
+  const timeMeta = () => ({ layout: $("lay").value, event: $("event").value, eventDate: $("eventdate").value, version: onto.version, lang: lang });
+  // The layout follows the sheet: a sheet that already has columns of one layout keeps it. Returns the layout found on the sheet.
+  async function syncLayout(headers, tell) {
+    const found = S.layoutOf(onto, headers || (await sheet.read()).headers);
+    if ((found === "wide" || found === "long") && $("lay").value !== found) { $("lay").value = found; drawTime(); drawDays(); if (tell) say(found === "wide" ? t().isWide : t().isLong); }
+    return found;
+  }
+  // When the panel meets a sheet: take over the event, its date and the layout that were recorded for it.
+  async function syncInfo() {
+    let info = null; try { info = await sheet.info(); } catch (e) { info = null; }
+    $("event").value = info && onto.events.some(e => e.name === info.event) ? info.event : ""; $("eventdate").value = info ? info.eventDate : "";
+    if (info && info.layout) $("lay").value = info.layout;
+    drawTime(); try { await syncLayout(); } catch (e) { /* an empty or unreadable sheet keeps the choice */ } drawDays();
+  }
+  async function layoutChosen() { drawTime(); drawDays(); if (await syncLayout(null, true) === "") $("msg").style.display = "none"; }
+  async function eventChosen() { if ($("event").value) await sheet.note(Object.assign(timeMeta(), { action: "event set" })); }
+  async function addField() {
+    const f = onto.fields.find(x => x.name === $("field").value), name = lang === "nl" ? f.name_nl : f.name;
+    const tg = await sheet.selected(), now = await sheet.read(), letter = colLetter(tg.c);
+    if (f.name !== "event_date" && await syncLayout(now.headers) === "wide") return say(t().isWide, "bad");
+    if (f.type === "integer" && !$("event").value) return say(t().needEvent, "bad");
+    if (tg.header === name) return say(t().same);
+    if (now.headers.some((h, j) => j !== tg.c && S.fieldOf(onto, h) === f)) return say(t().fieldExists, "bad");
+    if (tg.header) {
+      const answer = await ask(t().qRename(letter, tg.header, name) + (tg.hasValues ? "\n\n" + t().qValues : ""), [["yes", t().bYes, true], ["cancel", t().bCancel]]);
+      if (answer !== "yes") return say(t().cancelled);
+    }
+    await sheet.setHeader(tg.c, name, Object.assign(timeMeta(), { id: "serv:field_" + f.name, action: tg.header ? "renamed" : "added", oldHeader: tg.header }), null);
+    say((tg.header ? t().changed : t().added) + name, "good"); remember(); showTarget();
+  }
+  // A workbook in which the panel was used opens the panel by itself from then on, unless the user unticked that.
+  function remember() { if (sheet.autoOpen && sheet.autoOpen() == null) { sheet.autoOpen(true); $("autoopen").checked = true; } }
   const label = o => (o && (o[lang] || o.en)) || "";
   function drawList() {
     if (!onto) return;
@@ -907,16 +1128,17 @@ safe-buffer/index.js:
   }
   function drawDays() {
     if (!onto || !selected) return;
-    const tm = $("timing").value;
-    $("days").style.display = (tm === "timing_day" || tm === "timing_period") ? "" : "none";
+    const tm = $("timing").value, long = $("lay").value === "long", timed = tm === "timing_day" || tm === "timing_period";
+    $("days").style.display = (timed && !long) ? "" : "none";
+    $("c_hint").textContent = !long || !timed ? "" : tm === "timing_day" ? t().hintDay(fieldName("trial_day")) : t().hintPeriod(fieldName("trial_day"), fieldName("trial_day_to"));
     $("day2box").style.display = tm === "timing_period" ? "" : "none";
     $("t_day1").textContent = tm === "timing_period" ? t().from : t().day; $("t_day2").textContent = t().to;
     $("preview").textContent = S.header(onto, current(), lang);
   }
   function current() {
-    const tm = $("timing").value, d1 = $("day1").value, d2 = $("day2").value;
+    const tm = $("timing").value, d1 = $("day1").value, d2 = $("day2").value, wide = $("lay").value !== "long";
     return { variable: selected, unit: $("unit").value, level: $("level").value, timing: tm,
-      dayFrom: (tm === "timing_day" || tm === "timing_period") ? d1 : "", dayTo: tm === "timing_period" ? d2 : "" };
+      dayFrom: wide && (tm === "timing_day" || tm === "timing_period") ? d1 : "", dayTo: wide && tm === "timing_period" ? d2 : "" };
   }
   function say(text, kind) { const m = $("msg"); m.style.display = ""; m.className = kind || ""; m.textContent = text; }
 
@@ -925,6 +1147,7 @@ safe-buffer/index.js:
     if (!sheet) return;
     try { target = await sheet.selected(); } catch (e) { target = null; }
     if (!target) { $("target").textContent = ""; $("add").textContent = t().addNew("?"); return; }
+    if (target.sheet !== sheetName) { sheetName = target.sheet; await syncInfo(); }
     const c = colLetter(target.c);
     $("target").textContent = target.header ? t().tgtOld(c, target.header) : t().tgtNew(c);
     $("add").textContent = target.header ? t().addChange(c) : t().addNew(c);
@@ -945,9 +1168,12 @@ safe-buffer/index.js:
 
   // Puts the chosen name in the column of the cursor. An existing name is changed only after a question, and values are never changed silently.
   async function applyColumn() {
-    const c = current();
-    if ((c.timing === "timing_day" && c.dayFrom === "") || (c.timing === "timing_period" && (c.dayFrom === "" || c.dayTo === ""))) return say(t().needDay, "bad");
-    const h = S.header(onto, c, lang), tg = await sheet.selected(), now = await sheet.read(), letter = colLetter(tg.c);
+    const now = await sheet.read(); await syncLayout(now.headers, false);
+    const c = current(), long = $("lay").value === "long";
+    if (!long && S.layoutOf(onto, now.headers) === "long") return say(t().isLong, "bad");
+    if (long) { /* the day is in its own column */ } else if ((c.timing === "timing_day" && c.dayFrom === "") || (c.timing === "timing_period" && (c.dayFrom === "" || c.dayTo === ""))) return say(t().needDay, "bad");
+    if (c.dayFrom !== "" && !$("event").value) return say(t().needEvent, "bad");
+    const h = S.header(onto, c, lang), tg = await sheet.selected(), letter = colLetter(tg.c);
     if (tg.header === h) return say(t().same);
     if (now.headers.some((x, j) => x === h && j !== tg.c)) return say(t().exists, "bad");
     const v = onto.byName[c.variable], old = tg.header ? S.parseHeader(onto, tg.header) : null;
@@ -968,17 +1194,18 @@ safe-buffer/index.js:
     }
     let note = "";
     if (convert) { const r = await sheet.convertColumn(tg.c, convert); note = "\n" + t().converted(r.n, r.k); }
-    await sheet.setHeader(tg.c, h, { id: v.id, unit: c.unit, level: c.level.replace("level_", ""), timing: c.timing.replace("timing_", ""), version: onto.version,
-      action: action, oldHeader: tg.header, lang: lang }, S.rangeIn(onto, c.variable, c.unit));
-    say((tg.header ? t().changed : t().added) + h + note, "good"); showTarget();
+    await sheet.setHeader(tg.c, h, Object.assign(timeMeta(), { id: v.id, unit: c.unit, level: c.level.replace("level_", ""), timing: c.timing.replace("timing_", ""),
+      action: action, oldHeader: tg.header }), S.rangeIn(onto, c.variable, c.unit));
+    say((tg.header ? t().changed : t().added) + h + note, "good"); remember(); showTarget();
   }
   async function check() {
-    const d = await sheet.read(), cols = d.headers.map(h => S.parseHeader(onto, h));
+    const d = await sheet.read(), fields = d.headers.map(h => S.fieldOf(onto, h)), cols = d.headers.map((h, j) => fields[j] ? null : S.parseHeader(onto, h));
     if (!cols.some(Boolean)) return say(t().noCols);
+    if (S.layoutOf(onto, d.headers) === "mixed") return say(t().mixed, "bad");
     const bad = []; let n = 0;
     d.rows.forEach((r, i) => cols.forEach((c, j) => {
-      if (!c || r[j] === "" || r[j] == null) return; n += 1;
-      const why = S.checkValue(onto, c, r[j]); if (why) bad.push({ r: i, c: j, why: why, v: r[j] });
+      if ((!c && !fields[j]) || r[j] === "" || r[j] == null) return; n += 1;
+      const why = c ? S.checkValue(onto, c, r[j]) : S.checkField(fields[j], r[j]); if (why) bad.push({ r: i, c: j, why: why, v: r[j] });
     }));
     await sheet.mark(bad);
     if (!bad.length) return say(t().allGood(n), "good");
@@ -987,14 +1214,9 @@ safe-buffer/index.js:
   async function standard() {
     const d = await sheet.read(), cols = d.headers.map(h => S.parseHeader(onto, h));
     if (!cols.some(Boolean)) return say(t().noCols);
-    const keep = d.headers.map((h, j) => h !== "" || d.rows.some(r => r[j] !== "" && r[j] != null));   // drop fully empty columns
-    const headers = d.headers.map((h, j) => cols[j] ? S.header(onto, Object.assign({}, cols[j], { unit: onto.byName[cols[j].variable].standardUnit }), "en") : h);
-    const rows = d.rows.map(r => r.map((x, j) => {
-      if (!cols[j] || x === "" || x == null) return x;
-      const num = toNumber(x);
-      return isFinite(num) ? Number(S.convert(onto, num, cols[j].unit, onto.byName[cols[j].variable].standardUnit).toPrecision(12)) : x;
-    }));
-    await sheet.writeStandard(headers.filter((_, j) => keep[j]), rows.map(r => r.filter((_, j) => keep[j]))); say(t().done, "good");
+    const res = S.toStandard(onto, d, { event: $("event").value, eventDate: $("eventdate").value });
+    if (res.error) return say(res.error === "mixed" ? t().mixed : t().needEvent, "bad");
+    await sheet.writeStandard(res.headers, res.rows); say(t().done, "good");
   }
 
   // ---------- ontology versions ----------
@@ -1028,8 +1250,14 @@ safe-buffer/index.js:
     $("search").addEventListener("input", drawList);
     ["unit", "level", "day1", "day2"].forEach(id => $(id).addEventListener("input", drawDays));
     $("timing").addEventListener("change", drawDays);
+    $("lay").addEventListener("change", () => layoutChosen().catch(() => {}));
+    if (inExcel && sheet.autoOpen && Office.context.requirements.isSetSupported("AddinCommands", "1.1")) {
+      $("autoopenbox").style.display = ""; $("autoopen").checked = sheet.autoOpen() === true;
+      $("autoopen").addEventListener("change", () => sheet.autoOpen($("autoopen").checked));
+    } else sheet.autoOpen = null;
     const guard = f => () => f().catch(e => say(String(e && e.message || e), "bad"));
-    $("add").addEventListener("click", guard(applyColumn)); $("check").addEventListener("click", guard(check)); $("standard").addEventListener("click", guard(standard));
+    $("add").addEventListener("click", guard(applyColumn)); $("addfield").addEventListener("click", guard(addField));
+    $("event").addEventListener("change", guard(eventChosen)); $("eventdate").addEventListener("change", guard(eventChosen)); $("check").addEventListener("click", guard(check)); $("standard").addEventListener("click", guard(standard));
     $("versions").addEventListener("change", guard(() => loadPublished($("versions").value)));
     $("newest").addEventListener("click", guard(() => loadPublished(published[0].version)));
     $("file").addEventListener("change", () => { const f = $("file").files[0]; if (!f) return; f.text().then(txt => { try { loadOntology(txt, "file"); say(t().loaded(onto.version), "good"); } catch (e) { say(String(e.message || e), "bad"); } }); });
