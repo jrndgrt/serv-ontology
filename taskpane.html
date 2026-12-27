@@ -24,6 +24,8 @@
   #list { border:1px solid var(--line); border-radius:6px; max-height:230px; overflow:auto; margin-top:6px; }
   #list .dom { padding:4px 8px; font-size:11px; text-transform:uppercase; color:var(--muted); background:var(--soft); position:sticky; top:0; }
   #list .item { padding:6px 8px; cursor:pointer; border-top:1px solid #eef0f2; }
+  #list .dom.off { font-style:italic; background:#f3f3f3; }
+  #cats { display:flex; flex-wrap:wrap; gap:2px 12px; margin:6px 0 8px; } #cats label { font-size:13px; white-space:nowrap; }
   #list .item:hover { background:var(--soft); } #list .item.sel { background:#d9e8f2; }
   #list .item code { color:var(--muted); font-size:12px; }
   #card { border:1px solid var(--line); border-radius:6px; padding:10px; margin-top:8px; }
@@ -66,6 +68,8 @@
     <div id="longtools" style="display:none"><label class="lbl" id="t_field" for="field"></label>
       <div class="row"><select id="field"></select><button id="addfield" style="flex:0 0 auto"></button></div></div>
     <h2 id="t_pick"></h2>
+    <div class="muted" id="t_cats"></div>
+    <div id="cats"></div>
     <input id="search" type="search">
     <div id="list"></div>
     <div id="card" style="display:none">
@@ -663,7 +667,7 @@ safe-buffer/index.js:
         def_en: lang(s, SKOS + "definition", "en"), def_nl: lang(s, SKOS + "definition", "nl"),
         quantity: quantity, standardUnit: name(one(s, SERV + "standardUnit")),
         allowedUnits: Object.values(onto.units).filter(u => u.quantity === quantity).sort((a, b) => a.factor - b.factor).map(u => u.name),
-        levels: names(s, "collectedAtLevel"), timings: names(s, "hasTiming"), domain: names(s, "inDomain")[0] || "",
+        levels: names(s, "collectedAtLevel"), timings: names(s, "hasTiming"), domains: names(s, "inDomain"), nameNlGiven: val(s, SERV + "columnNameNl"),
         valueType: val(s, SERV + "valueType"), min: num("plausibleMin"), max: num("plausibleMax"),
         derivedFrom: names(s, "derivedFrom"), synonyms: objs(s, SKOS + "altLabel").map(o => o.value),
       });
@@ -678,8 +682,14 @@ safe-buffer/index.js:
     if (!onto.fields.length) onto.fields = FIELDS.map(f => Object.assign({}, f));
     onto.fields.sort((a, b) => FIELD_ORDER.indexOf(a.name) - FIELD_ORDER.indexOf(b.name));
     onto.fieldByAnyName = {}; onto.fields.forEach(f => { onto.fieldByAnyName[f.name] = f; onto.fieldByAnyName[f.name_nl] = f; });
-    onto.variables.sort((a, b) => (a.domain + a.name).localeCompare(b.domain + b.name));
-    onto.variables.forEach(v => { v.name_nl = slug(v.nl) || v.name; });
+    // Categories of variables, in the order the ontology gives (or by name when it gives none). A variable may be in several; "domain" is its first.
+    const FIRST = ["domain_performance", "domain_reproduction", "domain_health"];     // for an ontology that gives no order
+    const place = {}; ofType("Domain").forEach(s => { const n = name(s), i = FIRST.indexOf(n); place[n] = Number(val(s, SERV + "sortOrder")) || (i < 0 ? 99 : i - 9); });
+    onto.domains.sort((a, b) => place[a.name] - place[b.name] || a.name.localeCompare(b.name));
+    const rank = Object.fromEntries(onto.domains.map((d, i) => [d.name, i]));
+    onto.variables.forEach(v => { v.domains.sort((a, b) => rank[a] - rank[b]); v.domain = v.domains[0] || ""; });
+    onto.variables.sort((a, b) => (rank[a.domain] - rank[b.domain]) || a.name.localeCompare(b.name));
+    onto.variables.forEach(v => { v.name_nl = v.nameNlGiven || slug(v.nl) || v.name; });
     onto.byName = Object.fromEntries(onto.variables.map(v => [v.name, v]));
     // a Dutch name leads to the same variable; an English name wins if the two ever clash
     onto.byAnyName = Object.assign(Object.fromEntries(onto.variables.map(v => [v.name_nl, v])), onto.byName);
@@ -826,12 +836,12 @@ safe-buffer/index.js:
 <script>// The panel. Works inside Excel (Office.js) and, without Excel, on a small practice sheet in the page.
 (function () {
   "use strict";
-  const PANEL_VERSION = "0.3.0";
+  const PANEL_VERSION = "0.4.0";
   const S = window.ServOntology;
   const $ = id => document.getElementById(id);
   const TEXT = {
     en: { banner: "Preview outside Excel. The table on this side stands in for the Excel sheet; the panel is what staff see inside Excel. Click a column to put the cursor there. Numbers are made up.",
-      sheet: "Practice sheet", std: "Sheet in standard units (made by the panel)", pick: "2. Choose what you measured",
+      sheet: "Practice sheet", std: "Sheet in standard units (made by the panel)", pick: "2. Choose what you measured", cats: "Tick the categories you work with. Search looks in all categories.", notTicked: " (not ticked)", noCats: "Tick a category above, or search.", nothing: "Nothing found.",
       lay: "1. Layout and time", wide: "Wide: the day is in the column name", long: "Long: one row per moment, with a column for the day or date",
       layWide: "One column per moment, for example body_weight d0 [kg] and body_weight d21 [kg].",
       layLong: "One row per unit and moment. The names carry no day, for example body_weight [kg]. Add a column for the day, the date or the time stamp below.",
@@ -862,7 +872,7 @@ safe-buffer/index.js:
       panel: "Panel version ", noList: "The list of published versions could not be read; the version inside the panel is used.",
       reason: { "a day must be a whole number": "a day must be a whole number", "not a date": "not a date", "not a number": "not a number", "a count must be a whole number": "a count must be a whole number", "below the plausible range": "below the plausible range", "above the plausible range": "above the plausible range" } },
     nl: { banner: "Voorbeeld buiten Excel. De tabel aan deze kant staat in de plaats van het Excel-blad; het paneel is wat medewerkers in Excel zien. Klik op een kolom om de cursor daar te zetten. De cijfers zijn verzonnen.",
-      sheet: "Oefenblad", std: "Blad in standaardeenheden (gemaakt door het paneel)", pick: "2. Kies wat je gemeten hebt",
+      sheet: "Oefenblad", std: "Blad in standaardeenheden (gemaakt door het paneel)", pick: "2. Kies wat je gemeten hebt", cats: "Vink de categorieën aan waarmee je werkt. Zoeken kijkt in alle categorieën.", notTicked: " (niet aangevinkt)", noCats: "Vink hierboven een categorie aan, of zoek.", nothing: "Niets gevonden.",
       lay: "1. Indeling en tijd", wide: "Breed: de dag staat in de kolomnaam", long: "Lang: één rij per moment, met een kolom voor de dag of datum",
       layWide: "Eén kolom per moment, bijvoorbeeld lichaamsgewicht d0 [kg] en lichaamsgewicht d21 [kg].",
       layLong: "Eén rij per eenheid en moment. De namen bevatten geen dag, bijvoorbeeld lichaamsgewicht [kg]. Voeg hieronder een kolom toe voor de dag, de datum of het tijdstip.",
@@ -1049,11 +1059,11 @@ safe-buffer/index.js:
   function setText() {
     const x = t();
     [["t_lay", x.lay], ["t_event", x.event], ["t_eventdate", x.eventdate], ["t_eventhelp", x.eventhelp], ["t_field", x.field], ["addfield", x.addfield], ["t_autoopen", x.autoopen],
-     ["t_banner", x.banner], ["t_sheet", x.sheet], ["t_std", x.std], ["t_pick", x.pick], ["t_unit", x.unit], ["t_level", x.level], ["t_timing", x.timing],
+     ["t_cats", x.cats], ["t_banner", x.banner], ["t_sheet", x.sheet], ["t_std", x.std], ["t_pick", x.pick], ["t_unit", x.unit], ["t_level", x.level], ["t_timing", x.timing],
      ["t_tools", x.tools], ["check", x.check], ["standard", x.standard], ["t_onto", x.onto], ["t_ontohelp", x.ontohelp], ["newest", x.newest]].forEach(([id, s]) => { $(id).textContent = s; });
     $("search").placeholder = x.search; $("panelversion").textContent = x.panel + PANEL_VERSION;
     if (onto) $("version").textContent = x.version(onto.version, onto.variables.length);
-    drawTime(); drawList(); drawCard(); drawVersions(); showTarget();
+    drawTime(); drawCats(); drawList(); drawCard(); drawVersions(); showTarget();
   }
   // Section 1: layout, the event the days count from, and the time columns.
   function drawTime() {
@@ -1099,16 +1109,46 @@ safe-buffer/index.js:
   // A workbook in which the panel was used opens the panel by itself from then on, unless the user unticked that.
   function remember() { if (sheet.autoOpen && sheet.autoOpen() == null) { sheet.autoOpen(true); $("autoopen").checked = true; } }
   const label = o => (o && (o[lang] || o.en)) || "";
+  // The categories that are ticked are remembered on this PC. A category that is new in the ontology appears by itself, unticked.
+  const CATS_KEY = "serv.categories";
+  let ticked = null;
+  function loadTicked() {
+    let saved = null; try { saved = JSON.parse(window.localStorage.getItem(CATS_KEY)); } catch (e) { saved = null; }
+    ticked = new Set(Array.isArray(saved) ? saved : []);
+    if (!Array.isArray(saved) && onto.domains.length) ticked.add(onto.domains[0].name);    // first use: the first category
+  }
+  function drawCats() {
+    if (!onto) return;
+    if (!ticked) loadTicked();
+    const box = $("cats"); box.textContent = "";
+    onto.domains.filter(d => onto.variables.some(v => v.domains.includes(d.name))).forEach(d => {
+      const l = document.createElement("label"), c = document.createElement("input"); c.type = "checkbox"; c.checked = ticked.has(d.name); c.dataset.cat = d.name;
+      c.addEventListener("change", () => {
+        if (c.checked) ticked.add(d.name); else ticked.delete(d.name);
+        try { window.localStorage.setItem(CATS_KEY, JSON.stringify(Array.from(ticked))); } catch (e) { /* the choice then lasts until the panel closes */ }
+        drawList();
+      });
+      l.appendChild(c); l.appendChild(document.createTextNode(" " + label(d))); box.appendChild(l);
+    });
+  }
+  // The list: the variables of the ticked categories, under their category. A search looks in every category and says which ones are not ticked.
   function drawList() {
     if (!onto) return;
     const q = $("search").value.trim().toLowerCase(), list = $("list"); list.textContent = "";
-    let dom = null;
-    onto.variables.filter(v => !q || [v.name, v.name_nl, v.en, v.nl].concat(v.synonyms).join(" ").toLowerCase().includes(q)).forEach(v => {
-      if (v.domain !== dom) { dom = v.domain; const d = document.createElement("div"); d.className = "dom"; d.textContent = label(onto.domains.find(x => x.name === dom)); list.appendChild(d); }
-      const it = document.createElement("div"); it.className = "item" + (selected === v.name ? " sel" : "");
-      it.appendChild(document.createTextNode(label(v) + " ")); const c = document.createElement("code"); c.textContent = lang === "nl" ? v.name_nl : v.name; it.appendChild(c);
-      it.addEventListener("click", () => { selected = v.name; drawList(); drawCard(true); }); list.appendChild(it);
+    const match = v => !q || [v.name, v.name_nl, v.en, v.nl].concat(v.synonyms).join(" ").toLowerCase().includes(q);
+    let shown = 0;
+    onto.domains.forEach(d => {
+      const on = ticked.has(d.name); if (!on && !q) return;
+      const vars = onto.variables.filter(v => v.domains.includes(d.name) && match(v)); if (!vars.length) return;
+      const h = document.createElement("div"); h.className = "dom" + (on ? "" : " off"); h.textContent = label(d) + (on ? "" : t().notTicked); list.appendChild(h);
+      vars.forEach(v => {
+        shown += 1;
+        const it = document.createElement("div"); it.className = "item" + (selected === v.name ? " sel" : "");
+        it.appendChild(document.createTextNode(label(v) + " ")); const c = document.createElement("code"); c.textContent = lang === "nl" ? v.name_nl : v.name; it.appendChild(c);
+        it.addEventListener("click", () => { selected = v.name; drawList(); drawCard(true); }); list.appendChild(it);
+      });
     });
+    if (!shown) { const e = document.createElement("div"); e.className = "item muted"; e.textContent = q ? t().nothing : t().noCats; list.appendChild(e); }
   }
   function fill(sel, items, value) {
     sel.textContent = ""; items.forEach(([v, txt]) => { const o = document.createElement("option"); o.value = v; o.textContent = txt; sel.appendChild(o); });

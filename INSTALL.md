@@ -37,11 +37,12 @@ If the button does not appear, Excel is still using its stored copy of the old f
 ## Using it
 
 1. In section 1 of the panel, choose the layout of the sheet and the event from which days are counted (see "Layout and time" below).
-2. Put the cursor in the column that should get a name. In the panel, choose what you measured, the unit you write down, the level and the day, and press the blue button.
+2. In section 2, tick the categories of variables you work with, for example performance indicators or Weende analysis. The list shows the variables of all ticked categories together. The ticks are remembered on the PC. Search looks in every category and marks the ones that are not ticked. A new category in the ontology appears here by itself.
+3. Put the cursor in the column that should get a name. In the panel, choose what you measured, the unit you write down, the level and the day, and press the blue button.
    - A column without a name gets the name.
    - A column that already has a name is changed only after a question. If the unit changes and the column holds values, you choose between converting the values and keeping them as typed. Nothing is ever changed without that question.
-3. With **NL** chosen at the top, the column gets its Dutch name. Dutch and English names lead to the same term, so checking and converting work on both.
-4. **Check values** marks doubtful values in red. **Convert to standard units** writes a second sheet with the standard English names and units; the sheet you typed in is not changed.
+4. With **NL** chosen at the top, the column gets its Dutch name. Dutch and English names lead to the same term, so checking and converting work on both.
+5. **Check values** marks doubtful values in red. **Convert to standard units** writes a second sheet with the standard English names and units; the sheet you typed in is not changed.
 
 ## Layout and time
 
