@@ -1,10 +1,12 @@
 # SERV ontology and Excel panel (prototype)
 
-An ontology of measurements in animal trials (variables, units with conversions, levels, Dutch and English labels, validity rules) and a side panel for Excel that reads it. Prototype with made-up starter content, version 0.1.0.
+An ontology of measurements in animal trials (variables, units with conversions, levels, Dutch and English labels, validity rules) and a side panel for Excel that reads it. Prototype with made-up starter content.
 
 | File | What it is |
 |---|---|
-| `serv_ontology.ttl` | the ontology (Turtle) |
+| `INSTALL.md` | how to install, use and update the panel |
+| `ontologies/` | the published versions of the ontology and their list; the panel reads them from here |
+| `serv_ontology.ttl` | the first published ontology, 0.1.0 (Turtle) |
 | `serv_shapes.ttl` | the validity rules (SHACL) |
 | `taskpane.html` | the Excel panel, one page with the ontology and the Turtle reader N3.js (MIT, `N3_LICENSE.md`) inside |
 | `manifest.xml` | the file Excel needs to show the panel |

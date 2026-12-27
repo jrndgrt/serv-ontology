@@ -31,6 +31,10 @@
   #preview { font-family:Consolas, monospace; background:var(--soft); padding:6px 8px; border-radius:6px; margin:10px 0; word-break:break-all; }
   #msg { margin-top:10px; padding:8px; border-radius:6px; background:var(--soft); white-space:pre-wrap; font-size:13px; }
   #msg.bad { background:#fdecea; color:var(--warn); } #msg.good { background:#e7f5ec; color:var(--ok); }
+  #ask { margin-top:10px; padding:10px; border:2px solid var(--accent); border-radius:6px; background:#fff; }
+  #ask_buttons { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+  table.grid th.sel, table.grid td.sel { outline:2px solid var(--accent); outline-offset:-2px; }
+  table.grid th { cursor:pointer; }
   table.grid { border-collapse:collapse; background:#fff; font-size:13px; }
   table.grid th, table.grid td { border:1px solid var(--line); padding:0; min-width:92px; }
   table.grid th { background:#e9edf1; padding:5px 6px; text-align:left; white-space:nowrap; font-weight:600; }
@@ -65,14 +69,18 @@
       <div class="row" id="days"><div><label id="t_day1" for="day1"></label><input id="day1" type="number" step="1"></div>
         <div id="day2box"><label id="t_day2" for="day2"></label><input id="day2" type="number" step="1"></div></div>
       <div id="preview"></div>
-      <button class="primary" id="add" style="width:100%"></button>
+      <div class="muted" id="target"></div>
+      <button class="primary" id="add" style="width:100%; margin-top:6px"></button>
     </div>
+    <div id="ask" style="display:none"><div id="ask_text"></div><div id="ask_buttons"></div></div>
     <h2 id="t_tools"></h2>
     <div class="row"><button id="check"></button><button id="standard"></button></div>
     <div id="msg" style="display:none"></div>
     <h2 id="t_onto"></h2>
+    <div class="row" style="margin-bottom:6px"><select id="versions"></select><button id="newest" style="flex:0 0 auto"></button></div>
     <div class="muted" id="t_ontohelp"></div>
     <input id="file" type="file" accept=".ttl" style="width:100%; margin-top:6px">
+    <div class="muted" id="panelversion" style="margin-top:14px"></div>
   </div>
 </div>
 <script id="ontology-ttl" type="text/plain"># SERV ontology of measurements in animal trials. Version 0.1.0 (2026-12-27), made-up starter content.
@@ -636,9 +644,17 @@ safe-buffer/index.js:
       });
     });
     onto.variables.sort((a, b) => (a.domain + a.name).localeCompare(b.domain + b.name));
+    onto.variables.forEach(v => { v.name_nl = slug(v.nl) || v.name; });
     onto.byName = Object.fromEntries(onto.variables.map(v => [v.name, v]));
+    // a Dutch name leads to the same variable; an English name wins if the two ever clash
+    onto.byAnyName = Object.assign(Object.fromEntries(onto.variables.map(v => [v.name_nl, v])), onto.byName);
     onto.bySymbol = Object.fromEntries(Object.values(onto.units).map(u => [u.symbol, u]));
     return onto;
+  }
+
+  // "Gemiddelde dagelijkse groei" -> "gemiddelde_dagelijkse_groei": the Dutch column name is made from the Dutch label.
+  function slug(text) {
+    return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   }
 
   function convert(onto, value, fromUnit, toUnit) {
@@ -648,15 +664,18 @@ safe-buffer/index.js:
   }
 
   // Column header: "<name>[ d<day>| d<from>-<to>] [<symbol>]", the same form as the intake workbooks of the trial design skill.
-  function header(onto, c) {
-    let h = c.variable;
+  // With lang "nl" the name is the Dutch one; both forms are read back as the same variable.
+  function header(onto, c, lang) {
+    let h = lang === "nl" ? onto.byName[c.variable].name_nl : c.variable;
     if (c.dayFrom !== "" && c.dayFrom != null) h += " d" + c.dayFrom + (c.dayTo !== "" && c.dayTo != null ? "-" + c.dayTo : "");
     return h + " [" + onto.units[c.unit].symbol + "]";
   }
   function parseHeader(onto, text) {
     const m = /^([a-z][a-z0-9_]*)(?: d(-?\d+)(?:-(-?\d+))?)? \[(.+)\]$/.exec(String(text || "").trim());
-    if (!m || !onto.byName[m[1]] || !onto.bySymbol[m[4]]) return null;
-    return { variable: m[1], dayFrom: m[2] === undefined ? "" : Number(m[2]), dayTo: m[3] === undefined ? "" : Number(m[3]), unit: onto.bySymbol[m[4]].name };
+    if (!m || !onto.byAnyName[m[1]] || !onto.bySymbol[m[4]]) return null;
+    const v = onto.byAnyName[m[1]];
+    return { variable: v.name, dayFrom: m[2] === undefined ? "" : Number(m[2]), dayTo: m[3] === undefined ? "" : Number(m[3]), unit: onto.bySymbol[m[4]].name,
+      lang: m[1] === v.name ? "en" : "nl" };
   }
 
   // Plausible range of a variable, expressed in the unit the user chose.
@@ -677,61 +696,91 @@ safe-buffer/index.js:
     return "";
   }
 
-  root.ServOntology = { parse, convert, header, parseHeader, rangeIn, checkValue };
+  root.ServOntology = { parse, convert, header, parseHeader, rangeIn, checkValue, slug };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
 <script>// The panel. Works inside Excel (Office.js) and, without Excel, on a small practice sheet in the page.
 (function () {
   "use strict";
+  const PANEL_VERSION = "0.2.0";
   const S = window.ServOntology;
   const $ = id => document.getElementById(id);
   const TEXT = {
-    en: { banner: "Preview outside Excel. The table on this side stands in for the Excel sheet; the panel is what staff would see inside Excel. Numbers are made up.",
+    en: { banner: "Preview outside Excel. The table on this side stands in for the Excel sheet; the panel is what staff see inside Excel. Click a column to put the cursor there. Numbers are made up.",
       sheet: "Practice sheet", std: "Sheet in standard units (made by the panel)", pick: "1. Choose what you measured", search: "Search, for example weight or gewicht",
       unit: "Unit you write down", level: "Collected on", timing: "Timing", day: "Day of the trial", from: "From day", to: "To day",
-      add: "Add this column", tools: "2. When the sheet is filled", check: "Check values", standard: "Convert to standard units",
-      onto: "Ontology", ontohelp: "The panel reads the ontology file. To try a newer version, choose its .ttl file here.",
-      stdunit: "standard unit", calc: "Calculated from", added: "Column added: ", exists: "This column is already on the sheet.",
-      noCols: "No columns from the ontology on this sheet yet.", allGood: n => "Checked " + n + " values in ontology columns. Nothing wrong found.",
-      problems: n => n + " value(s) need a look (marked red):", done: "Made the sheet in standard units. What was typed is unchanged.",
+      tools: "2. When the sheet is filled", check: "Check values", standard: "Convert to standard units",
+      onto: "Ontology", newest: "Load newest", newestMark: " (newest)", embedded: v => v + " (inside the panel)", draft: v => v + " (file you chose)",
+      ontohelp: "The list shows the published versions. To try a draft that is not published, choose its .ttl file below.",
+      stdunit: "standard unit", calc: "Calculated from", added: "Column made: ", changed: "Column changed: ", exists: "This name is already used in another column of this sheet.",
+      same: "This column already has this name.", noCols: "No columns from the ontology on this sheet yet.",
+      allGood: n => "Checked " + n + " values in ontology columns. Nothing wrong found.", problems: n => n + " value(s) need a look (marked red):",
+      done: "Made the sheet in standard units, with the standard English names. What was typed is unchanged.",
       loaded: v => "Ontology version " + v + " loaded.", version: (v, n) => "Ontology version " + v + ", " + n + " variables", needDay: "Fill in the day.",
+      tgtNew: c => "Cursor in column " + c + ", which has no name yet.", tgtOld: (c, h) => "Cursor in column " + c + ", now named: " + h,
+      addNew: c => "Put this name in column " + c, addChange: c => "Change the name of column " + c,
+      qRename: (c, a, b) => "Change the name of column " + c + " from\n" + a + "\nto\n" + b + " ?",
+      qValues: "The column already holds values. They stay exactly as typed; only the name changes.",
+      qUnit: (a, b) => "The column already holds values and the unit changes from " + a + " to " + b + ". What should happen to the values?",
+      bConvert: (a, b) => "Convert the values from " + a + " to " + b, bKeep: b => "Keep the values: they were typed in " + b, bYes: "Yes, change the name", bCancel: "Cancel",
+      converted: (n, k) => n + " value(s) converted" + (k ? ", " + k + " left as typed because they are not numbers" : "") + ".", cancelled: "Nothing was changed.",
+      panel: "Panel version ", noList: "The list of published versions could not be read; the version inside the panel is used.",
       reason: { "not a number": "not a number", "a count must be a whole number": "a count must be a whole number", "below the plausible range": "below the plausible range", "above the plausible range": "above the plausible range" } },
-    nl: { banner: "Voorbeeld buiten Excel. De tabel aan deze kant staat in de plaats van het Excel-blad; het paneel is wat medewerkers in Excel zouden zien. De cijfers zijn verzonnen.",
+    nl: { banner: "Voorbeeld buiten Excel. De tabel aan deze kant staat in de plaats van het Excel-blad; het paneel is wat medewerkers in Excel zien. Klik op een kolom om de cursor daar te zetten. De cijfers zijn verzonnen.",
       sheet: "Oefenblad", std: "Blad in standaardeenheden (gemaakt door het paneel)", pick: "1. Kies wat je gemeten hebt", search: "Zoek, bijvoorbeeld gewicht of weight",
       unit: "Eenheid die je noteert", level: "Verzameld op", timing: "Tijdsaanduiding", day: "Proefdag", from: "Van dag", to: "Tot dag",
-      add: "Voeg deze kolom toe", tools: "2. Wanneer het blad ingevuld is", check: "Controleer waarden", standard: "Zet om naar standaardeenheden",
-      onto: "Ontologie", ontohelp: "Het paneel leest het ontologiebestand. Kies hier een .ttl-bestand om een nieuwere versie te proberen.",
-      stdunit: "standaardeenheid", calc: "Berekend uit", added: "Kolom toegevoegd: ", exists: "Deze kolom staat al op het blad.",
-      noCols: "Nog geen kolommen uit de ontologie op dit blad.", allGood: n => n + " waarden in ontologiekolommen gecontroleerd. Niets fout gevonden.",
-      problems: n => n + " waarde(n) na te kijken (rood gemarkeerd):", done: "Blad in standaardeenheden gemaakt. Wat getypt werd, is onveranderd.",
+      tools: "2. Wanneer het blad ingevuld is", check: "Controleer waarden", standard: "Zet om naar standaardeenheden",
+      onto: "Ontologie", newest: "Laad nieuwste", newestMark: " (nieuwste)", embedded: v => v + " (in het paneel)", draft: v => v + " (gekozen bestand)",
+      ontohelp: "De lijst toont de gepubliceerde versies. Kies hieronder een .ttl-bestand om een ontwerp te proberen dat niet gepubliceerd is.",
+      stdunit: "standaardeenheid", calc: "Berekend uit", added: "Kolom gemaakt: ", changed: "Kolom gewijzigd: ", exists: "Deze naam wordt al gebruikt in een andere kolom van dit blad.",
+      same: "Deze kolom heeft deze naam al.", noCols: "Nog geen kolommen uit de ontologie op dit blad.",
+      allGood: n => n + " waarden in ontologiekolommen gecontroleerd. Niets fout gevonden.", problems: n => n + " waarde(n) na te kijken (rood gemarkeerd):",
+      done: "Blad in standaardeenheden gemaakt, met de Engelse standaardnamen. Wat getypt werd, is onveranderd.",
       loaded: v => "Ontologieversie " + v + " geladen.", version: (v, n) => "Ontologieversie " + v + ", " + n + " variabelen", needDay: "Vul de dag in.",
+      tgtNew: c => "Cursor in kolom " + c + ", die nog geen naam heeft.", tgtOld: (c, h) => "Cursor in kolom " + c + ", nu met naam: " + h,
+      addNew: c => "Zet deze naam in kolom " + c, addChange: c => "Wijzig de naam van kolom " + c,
+      qRename: (c, a, b) => "De naam van kolom " + c + " wijzigen van\n" + a + "\nnaar\n" + b + " ?",
+      qValues: "De kolom bevat al waarden. Die blijven precies zoals getypt; enkel de naam wijzigt.",
+      qUnit: (a, b) => "De kolom bevat al waarden en de eenheid wijzigt van " + a + " naar " + b + ". Wat moet er met de waarden gebeuren?",
+      bConvert: (a, b) => "Zet de waarden om van " + a + " naar " + b, bKeep: b => "Behoud de waarden: ze zijn getypt in " + b, bYes: "Ja, wijzig de naam", bCancel: "Annuleer",
+      converted: (n, k) => n + " waarde(n) omgezet" + (k ? ", " + k + " gelaten zoals getypt omdat het geen getallen zijn" : "") + ".", cancelled: "Er is niets gewijzigd.",
+      panel: "Paneelversie ", noList: "De lijst van gepubliceerde versies kon niet gelezen worden; de versie in het paneel wordt gebruikt.",
       reason: { "not a number": "geen getal", "a count must be a whole number": "een aantal moet een geheel getal zijn", "below the plausible range": "onder het plausibele bereik", "above the plausible range": "boven het plausibele bereik" } },
   };
-  let lang = "en", onto = null, selected = null, sheet = null;
+  let lang = "en", onto = null, selected = null, sheet = null, target = null, published = [], source = "embedded";
   const t = () => TEXT[lang];
   const colLetter = i => { let s = ""; for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+  const toNumber = x => typeof x === "number" ? x : (String(x).trim() === "" ? NaN : Number(String(x).replace(",", ".")));
 
   // ---------- the sheet, two ways ----------
-  // Both give: read() -> {headers, rows}, addColumn(header, meta, range), mark(cells), writeStandard(headers, rows)
+  // Both give: read(), selected() -> {c, header, hasValues}, setHeader(c, header, meta, range), convertColumn(c, f), mark(cells), writeStandard(headers, rows)
   function practiceSheet() {
-    const data = { headers: ["unit_id"], rows: ["P01", "P02", "P03", "P04", "P05", "P06"].map(p => [p]), bad: new Set(), meta: [] };
+    const data = { headers: ["unit_id", ""], rows: ["P01", "P02", "P03", "P04", "P05", "P06"].map(p => [p]), bad: new Set(), meta: [], sel: 1 };
     function draw() {
+      if (data.headers[data.headers.length - 1] !== "") data.headers.push("");   // always one free column at the right
       const g = $("grid"); g.textContent = "";
       const hr = g.insertRow();
-      data.headers.forEach(h => { const th = document.createElement("th"); th.textContent = h; hr.appendChild(th); });
+      data.headers.forEach((h, j) => {
+        const th = document.createElement("th"); th.textContent = h || colLetter(j); if (!h) th.style.color = "#9aa5b1"; if (j === data.sel) th.className = "sel";
+        th.addEventListener("click", () => { data.sel = j; draw(); showTarget(); }); hr.appendChild(th);
+      });
       data.rows.forEach((r, i) => {
         const tr = g.insertRow();
         data.headers.forEach((_, j) => {
-          const td = tr.insertCell(); if (data.bad.has(i + "," + j)) td.className = "bad";
+          const td = tr.insertCell(); td.className = (data.bad.has(i + "," + j) ? "bad " : "") + (j === data.sel ? "sel" : "");
           const inp = document.createElement("input"); inp.value = r[j] == null ? "" : r[j];
-          inp.addEventListener("input", () => { r[j] = inp.value; }); td.appendChild(inp);
+          inp.addEventListener("input", () => { r[j] = inp.value; });
+          inp.addEventListener("focus", () => { if (data.sel !== j) { data.sel = j; g.querySelectorAll(".sel").forEach(e => e.classList.remove("sel")); g.querySelectorAll("tr").forEach(row => row.cells[j] && row.cells[j].classList.add("sel")); showTarget(); } });
+          td.appendChild(inp);
         });
       });
     }
     draw();
     return {
       async read() { return { headers: data.headers.slice(), rows: data.rows.map(r => data.headers.map((_, j) => r[j] == null ? "" : r[j])) }; },
-      async addColumn(header, meta) { data.headers.push(header); data.meta.push(meta); draw(); return data.headers.length - 1; },
+      async selected() { const c = data.sel; return { c: c, header: data.headers[c] || "", hasValues: data.rows.some(r => r[c] != null && String(r[c]).trim() !== "") }; },
+      async setHeader(c, header, meta) { data.headers[c] = header; data.meta.push(meta); draw(); },
+      async convertColumn(c, f) { let n = 0, k = 0; data.rows.forEach(r => { if (r[c] == null || String(r[c]).trim() === "") return; const x = toNumber(r[c]); if (isFinite(x)) { r[c] = f(x); n += 1; } else k += 1; }); draw(); return { n: n, k: k }; },
       async mark(cells) { data.bad = new Set(cells.map(c => c.r + "," + c.c)); draw(); },
       async writeStandard(headers, rows) {
         $("t_std").style.display = ""; const g = $("stdgrid"); g.textContent = "";
@@ -742,47 +791,61 @@ safe-buffer/index.js:
   }
 
   function excelSheet() {
-    const META = "_serv_columns";
+    const META = "_serv_columns", ROWS = 5000;
+    const META_HEAD = ["SHEET", "HEADER", "VARIABLE_ID", "UNIT", "LEVEL", "TIMING", "ONTOLOGY_VERSION", "DATE", "ACTION", "OLD_HEADER", "LANGUAGE"];
     return {
       async read() {
         return Excel.run(async ctx => {
           const used = ctx.workbook.worksheets.getActiveWorksheet().getUsedRangeOrNullObject(true);
           used.load("values,rowIndex,columnIndex"); await ctx.sync();
-          if (used.isNullObject) return { headers: [], rows: [], row0: 0, col0: 0 };
-          // the header row is row 1 of the sheet; a used range that starts lower has no headers
-          if (used.rowIndex !== 0) return { headers: [], rows: [], row0: 0, col0: 0 };
+          if (used.isNullObject || used.rowIndex !== 0) return { headers: [], rows: [] };   // the names are in row 1 of the sheet
           const pad = new Array(used.columnIndex).fill("");
-          return { headers: pad.concat(used.values[0]), rows: used.values.slice(1).map(r => pad.concat(r)) };
+          return { headers: pad.concat(used.values[0]).map(x => String(x == null ? "" : x)), rows: used.values.slice(1).map(r => pad.concat(r)) };
         });
       },
-      async addColumn(header, meta, range) {
+      async selected() {
+        return Excel.run(async ctx => {
+          const ws = ctx.workbook.worksheets.getActiveWorksheet();
+          const sel = ctx.workbook.getSelectedRange(); sel.load("columnIndex"); await ctx.sync();
+          const c = sel.columnIndex, head = ws.getCell(0, c); head.load("values");
+          const body = ws.getRangeByIndexes(1, c, ROWS, 1).getUsedRangeOrNullObject(true); body.load("rowCount"); await ctx.sync();
+          const h = head.values[0][0];
+          return { c: c, header: String(h == null ? "" : h), hasValues: !body.isNullObject };
+        });
+      },
+      async setHeader(c, header, meta, range) {
         return Excel.run(async ctx => {
           const ws = ctx.workbook.worksheets.getActiveWorksheet(); ws.load("name");
-          const used = ws.getUsedRangeOrNullObject(true); used.load("columnIndex,columnCount"); await ctx.sync();
-          const c = used.isNullObject ? 0 : used.columnIndex + used.columnCount;
           const cell = ws.getCell(0, c); cell.values = [[header]]; cell.format.font.bold = true; cell.format.fill.color = "#DDEBF7"; cell.format.autofitColumns();
+          const body = ws.getRangeByIndexes(1, c, ROWS, 1); body.dataValidation.clear();
           if (range && (range.min != null || range.max != null)) {
-            const body = ws.getRangeByIndexes(1, c, 5000, 1);
             body.dataValidation.rule = { decimal: { formula1: range.min == null ? -1e12 : range.min, formula2: range.max == null ? 1e12 : range.max, operator: "Between" } };
             body.dataValidation.errorAlert = { title: "SERV", message: "Outside the plausible range for " + header + ". Check the value and the unit.", showAlert: true, style: "Warning" };
           }
           let ms = ctx.workbook.worksheets.getItemOrNullObject(META); await ctx.sync();
-          if (ms.isNullObject) {
-            ms = ctx.workbook.worksheets.add(META); ms.visibility = Excel.SheetVisibility.hidden;
-            ms.getRange("A1:H1").values = [["SHEET", "HEADER", "VARIABLE_ID", "UNIT", "LEVEL", "TIMING", "ONTOLOGY_VERSION", "ADDED_ON"]];
-          }
+          if (ms.isNullObject) { ms = ctx.workbook.worksheets.add(META); ms.visibility = Excel.SheetVisibility.hidden; }
+          ms.getRangeByIndexes(0, 0, 1, META_HEAD.length).values = [META_HEAD];
           const mu = ms.getUsedRange(); mu.load("rowCount"); await ctx.sync();
-          ms.getRangeByIndexes(mu.rowCount, 0, 1, 8).values = [[ws.name, header, meta.id, meta.unit, meta.level, meta.timing, meta.version, new Date().toISOString().slice(0, 10)]];
-          await ctx.sync(); return c;
+          ms.getRangeByIndexes(mu.rowCount, 0, 1, META_HEAD.length).values = [[ws.name, header, meta.id, meta.unit, meta.level, meta.timing, meta.version,
+            new Date().toISOString().slice(0, 10), meta.action, meta.oldHeader || "", meta.lang]];
+          await ctx.sync();
+        });
+      },
+      async convertColumn(c, f) {
+        return Excel.run(async ctx => {
+          const body = ctx.workbook.worksheets.getActiveWorksheet().getRangeByIndexes(1, c, ROWS, 1).getUsedRangeOrNullObject(true);
+          body.load("values"); await ctx.sync();
+          if (body.isNullObject) return { n: 0, k: 0 };
+          let n = 0, k = 0;
+          body.values = body.values.map(r => { const x = r[0]; if (x === "" || x == null) return [x]; const num = toNumber(x); if (isFinite(num)) { n += 1; return [f(num)]; } k += 1; return [x]; });
+          await ctx.sync(); return { n: n, k: k };
         });
       },
       async mark(cells) {
         return Excel.run(async ctx => {
           const ws = ctx.workbook.worksheets.getActiveWorksheet();
-          const used = ws.getUsedRangeOrNullObject(true); await ctx.sync();
-          if (!used.isNullObject) used.format.fill.clear();
-          const first = ws.getRange("1:1").getUsedRangeOrNullObject(true); await ctx.sync();
-          if (!first.isNullObject) first.format.fill.color = "#DDEBF7";
+          const used = ws.getUsedRangeOrNullObject(true); used.load("rowCount,columnCount,rowIndex,columnIndex"); await ctx.sync();
+          if (!used.isNullObject && used.rowCount > 1) ws.getRangeByIndexes(Math.max(1, used.rowIndex), used.columnIndex, used.rowCount, used.columnCount).format.fill.clear();
           cells.forEach(c => { ws.getCell(c.r + 1, c.c).format.fill.color = "#F9C6C0"; });
           await ctx.sync();
         });
@@ -799,6 +862,9 @@ safe-buffer/index.js:
           await ctx.sync();
         });
       },
+      async watchSelection(handler) {
+        return Excel.run(async ctx => { ctx.workbook.onSelectionChanged.add(async () => { handler(); }); await ctx.sync(); });
+      },
     };
   }
 
@@ -806,20 +872,20 @@ safe-buffer/index.js:
   function setText() {
     const x = t();
     [["t_banner", x.banner], ["t_sheet", x.sheet], ["t_std", x.std], ["t_pick", x.pick], ["t_unit", x.unit], ["t_level", x.level], ["t_timing", x.timing],
-     ["add", x.add], ["t_tools", x.tools], ["check", x.check], ["standard", x.standard], ["t_onto", x.onto], ["t_ontohelp", x.ontohelp]].forEach(([id, s]) => { $(id).textContent = s; });
-    $("search").placeholder = x.search;
+     ["t_tools", x.tools], ["check", x.check], ["standard", x.standard], ["t_onto", x.onto], ["t_ontohelp", x.ontohelp], ["newest", x.newest]].forEach(([id, s]) => { $(id).textContent = s; });
+    $("search").placeholder = x.search; $("panelversion").textContent = x.panel + PANEL_VERSION;
     if (onto) $("version").textContent = x.version(onto.version, onto.variables.length);
-    drawList(); drawCard();
+    drawList(); drawCard(); drawVersions(); showTarget();
   }
   const label = o => (o && (o[lang] || o.en)) || "";
   function drawList() {
     if (!onto) return;
     const q = $("search").value.trim().toLowerCase(), list = $("list"); list.textContent = "";
     let dom = null;
-    onto.variables.filter(v => !q || [v.name, v.en, v.nl].concat(v.synonyms).join(" ").toLowerCase().includes(q)).forEach(v => {
+    onto.variables.filter(v => !q || [v.name, v.name_nl, v.en, v.nl].concat(v.synonyms).join(" ").toLowerCase().includes(q)).forEach(v => {
       if (v.domain !== dom) { dom = v.domain; const d = document.createElement("div"); d.className = "dom"; d.textContent = label(onto.domains.find(x => x.name === dom)); list.appendChild(d); }
       const it = document.createElement("div"); it.className = "item" + (selected === v.name ? " sel" : "");
-      it.appendChild(document.createTextNode(label(v) + " ")); const c = document.createElement("code"); c.textContent = v.name; it.appendChild(c);
+      it.appendChild(document.createTextNode(label(v) + " ")); const c = document.createElement("code"); c.textContent = lang === "nl" ? v.name_nl : v.name; it.appendChild(c);
       it.addEventListener("click", () => { selected = v.name; drawList(); drawCard(true); }); list.appendChild(it);
     });
   }
@@ -830,7 +896,7 @@ safe-buffer/index.js:
   function drawCard(fresh) {
     const v = onto && selected ? onto.byName[selected] : null;
     $("card").style.display = v ? "" : "none"; if (!v) return;
-    $("c_label").textContent = label(v); $("c_name").textContent = v.name; $("c_def").textContent = lang === "nl" ? v.def_nl : v.def_en;
+    $("c_label").textContent = label(v); $("c_name").textContent = lang === "nl" ? v.name_nl : v.name; $("c_def").textContent = lang === "nl" ? v.def_nl : v.def_en;
     $("c_from").textContent = v.derivedFrom.length ? t().calc + ": " + v.derivedFrom.map(n => label(onto.byName[n])).join(", ") : "";
     const keepU = fresh ? v.standardUnit : $("unit").value, keepL = fresh ? null : $("level").value, keepT = fresh ? null : $("timing").value;
     fill($("unit"), v.allowedUnits.map(u => [u, onto.units[u].symbol + "  (" + label(onto.units[u]) + (u === v.standardUnit ? ", " + t().stdunit : "") + ")"]), keepU);
@@ -840,11 +906,12 @@ safe-buffer/index.js:
     drawDays();
   }
   function drawDays() {
+    if (!onto || !selected) return;
     const tm = $("timing").value;
     $("days").style.display = (tm === "timing_day" || tm === "timing_period") ? "" : "none";
     $("day2box").style.display = tm === "timing_period" ? "" : "none";
     $("t_day1").textContent = tm === "timing_period" ? t().from : t().day; $("t_day2").textContent = t().to;
-    $("preview").textContent = S.header(onto, current());
+    $("preview").textContent = S.header(onto, current(), lang);
   }
   function current() {
     const tm = $("timing").value, d1 = $("day1").value, d2 = $("day2").value;
@@ -853,14 +920,57 @@ safe-buffer/index.js:
   }
   function say(text, kind) { const m = $("msg"); m.style.display = ""; m.className = kind || ""; m.textContent = text; }
 
-  async function addColumn() {
+  // Where the cursor is: shown under the preview, and on the button.
+  async function showTarget() {
+    if (!sheet) return;
+    try { target = await sheet.selected(); } catch (e) { target = null; }
+    if (!target) { $("target").textContent = ""; $("add").textContent = t().addNew("?"); return; }
+    const c = colLetter(target.c);
+    $("target").textContent = target.header ? t().tgtOld(c, target.header) : t().tgtNew(c);
+    $("add").textContent = target.header ? t().addChange(c) : t().addNew(c);
+  }
+
+  // A question inside the panel (Excel panels cannot show the browser's own confirm box). Resolves with the key of the chosen button.
+  function ask(text, buttons) {
+    return new Promise(resolve => {
+      $("ask_text").textContent = text; $("ask_text").style.whiteSpace = "pre-wrap";
+      const box = $("ask_buttons"); box.textContent = "";
+      buttons.forEach(([key, caption, primary]) => {
+        const b = document.createElement("button"); b.textContent = caption; if (primary) b.className = "primary"; b.dataset.key = key;
+        b.addEventListener("click", () => { $("ask").style.display = "none"; resolve(key); }); box.appendChild(b);
+      });
+      $("ask").style.display = ""; $("msg").style.display = "none"; $("ask").scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  // Puts the chosen name in the column of the cursor. An existing name is changed only after a question, and values are never changed silently.
+  async function applyColumn() {
     const c = current();
     if ((c.timing === "timing_day" && c.dayFrom === "") || (c.timing === "timing_period" && (c.dayFrom === "" || c.dayTo === ""))) return say(t().needDay, "bad");
-    const h = S.header(onto, c), now = await sheet.read();
-    if (now.headers.includes(h)) return say(t().exists, "bad");
-    const v = onto.byName[c.variable];
-    await sheet.addColumn(h, { id: v.id, unit: c.unit, level: c.level.replace("level_", ""), timing: c.timing.replace("timing_", ""), version: onto.version }, S.rangeIn(onto, c.variable, c.unit));
-    say(t().added + h, "good");
+    const h = S.header(onto, c, lang), tg = await sheet.selected(), now = await sheet.read(), letter = colLetter(tg.c);
+    if (tg.header === h) return say(t().same);
+    if (now.headers.some((x, j) => x === h && j !== tg.c)) return say(t().exists, "bad");
+    const v = onto.byName[c.variable], old = tg.header ? S.parseHeader(onto, tg.header) : null;
+    let action = "added", convert = null;
+    if (tg.header) {
+      action = "renamed";
+      const sameKind = old && onto.units[old.unit].quantity === onto.units[c.unit].quantity && old.unit !== c.unit;
+      if (tg.hasValues && sameKind) {
+        const a = onto.units[old.unit].symbol, b = onto.units[c.unit].symbol;
+        const answer = await ask(t().qRename(letter, tg.header, h) + "\n\n" + t().qUnit(a, b), [["convert", t().bConvert(a, b), true], ["keep", t().bKeep(b)], ["cancel", t().bCancel]]);
+        if (answer === "cancel") return say(t().cancelled);
+        if (answer === "convert") { convert = x => Number(S.convert(onto, x, old.unit, c.unit).toPrecision(12)); action = "renamed, values converted from " + a + " to " + b; }
+        else action = "renamed, values kept as typed";
+      } else {
+        const answer = await ask(t().qRename(letter, tg.header, h) + (tg.hasValues ? "\n\n" + t().qValues : ""), [["yes", t().bYes, true], ["cancel", t().bCancel]]);
+        if (answer !== "yes") return say(t().cancelled);
+      }
+    }
+    let note = "";
+    if (convert) { const r = await sheet.convertColumn(tg.c, convert); note = "\n" + t().converted(r.n, r.k); }
+    await sheet.setHeader(tg.c, h, { id: v.id, unit: c.unit, level: c.level.replace("level_", ""), timing: c.timing.replace("timing_", ""), version: onto.version,
+      action: action, oldHeader: tg.header, lang: lang }, S.rangeIn(onto, c.variable, c.unit));
+    say((tg.header ? t().changed : t().added) + h + note, "good"); showTarget();
   }
   async function check() {
     const d = await sheet.read(), cols = d.headers.map(h => S.parseHeader(onto, h));
@@ -877,27 +987,55 @@ safe-buffer/index.js:
   async function standard() {
     const d = await sheet.read(), cols = d.headers.map(h => S.parseHeader(onto, h));
     if (!cols.some(Boolean)) return say(t().noCols);
-    const headers = d.headers.map((h, j) => cols[j] ? S.header(onto, Object.assign({}, cols[j], { unit: onto.byName[cols[j].variable].standardUnit })) : h);
+    const keep = d.headers.map((h, j) => h !== "" || d.rows.some(r => r[j] !== "" && r[j] != null));   // drop fully empty columns
+    const headers = d.headers.map((h, j) => cols[j] ? S.header(onto, Object.assign({}, cols[j], { unit: onto.byName[cols[j].variable].standardUnit }), "en") : h);
     const rows = d.rows.map(r => r.map((x, j) => {
       if (!cols[j] || x === "" || x == null) return x;
-      const num = typeof x === "number" ? x : Number(String(x).replace(",", "."));
+      const num = toNumber(x);
       return isFinite(num) ? Number(S.convert(onto, num, cols[j].unit, onto.byName[cols[j].variable].standardUnit).toPrecision(12)) : x;
     }));
-    await sheet.writeStandard(headers, rows); say(t().done, "good");
+    await sheet.writeStandard(headers.filter((_, j) => keep[j]), rows.map(r => r.filter((_, j) => keep[j]))); say(t().done, "good");
   }
-  function loadOntology(text) { onto = S.parse(text, window.N3); selected = null; setText(); }
+
+  // ---------- ontology versions ----------
+  function loadOntology(text, from) { onto = S.parse(text, window.N3); source = from; selected = null; setText(); }
+  function drawVersions() {
+    const items = published.map((p, i) => [p.version, p.version + (i === 0 ? t().newestMark : "") + (p.date ? "  " + p.date : "")]);
+    if (onto && source !== "published") items.unshift(["", source === "file" ? t().draft(onto.version) : t().embedded(onto.version)]);
+    fill($("versions"), items, onto && source === "published" ? onto.version : "");
+    $("newest").disabled = !published.length;
+  }
+  async function loadPublished(version) {
+    const p = published.find(x => x.version === version); if (!p) return;
+    const r = await fetch("ontologies/" + p.file, { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status);
+    loadOntology(await r.text(), "published"); say(t().loaded(onto.version), "good");
+  }
+  async function findPublished() {
+    try {
+      const r = await fetch("ontologies/versions.json", { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status);
+      const cmp = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0); return 0; };
+      published = (await r.json()).versions.slice().sort((a, b) => cmp(a.version, b.version));
+      if (published.length) await loadPublished(published[0].version);
+      $("msg").style.display = "none";
+    } catch (e) { published = []; drawVersions(); }
+  }
 
   function start(inExcel) {
     if (inExcel) document.body.classList.add("excel");
     sheet = inExcel ? excelSheet() : practiceSheet();
-    loadOntology($("ontology-ttl").textContent);
+    loadOntology($("ontology-ttl").textContent, "embedded");
     $("lang").addEventListener("change", () => { lang = $("lang").value; setText(); });
     $("search").addEventListener("input", drawList);
     ["unit", "level", "day1", "day2"].forEach(id => $(id).addEventListener("input", drawDays));
     $("timing").addEventListener("change", drawDays);
     const guard = f => () => f().catch(e => say(String(e && e.message || e), "bad"));
-    $("add").addEventListener("click", guard(addColumn)); $("check").addEventListener("click", guard(check)); $("standard").addEventListener("click", guard(standard));
-    $("file").addEventListener("change", () => { const f = $("file").files[0]; if (!f) return; f.text().then(txt => { try { loadOntology(txt); say(t().loaded(onto.version), "good"); } catch (e) { say(String(e.message || e), "bad"); } }); });
+    $("add").addEventListener("click", guard(applyColumn)); $("check").addEventListener("click", guard(check)); $("standard").addEventListener("click", guard(standard));
+    $("versions").addEventListener("change", guard(() => loadPublished($("versions").value)));
+    $("newest").addEventListener("click", guard(() => loadPublished(published[0].version)));
+    $("file").addEventListener("change", () => { const f = $("file").files[0]; if (!f) return; f.text().then(txt => { try { loadOntology(txt, "file"); say(t().loaded(onto.version), "good"); } catch (e) { say(String(e.message || e), "bad"); } }); });
+    $("pane").addEventListener("mouseenter", showTarget);
+    if (sheet.watchSelection) sheet.watchSelection(showTarget).catch(() => {});
+    showTarget(); findPublished();
   }
   if (window.Office && Office.onReady) Office.onReady(info => start(info && info.host === Office.HostType.Excel));
   else start(false);
