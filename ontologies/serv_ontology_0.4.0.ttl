@@ -86,6 +86,8 @@ serv:q_content_as_fed a serv:Quantity , owl:NamedIndividual ; serv:columnName "c
 serv:q_content_dry_matter a serv:Quantity , owl:NamedIndividual ; serv:columnName "content_dry_matter" ; skos:prefLabel "content in the dry matter"@en , "gehalte in de droge stof"@nl ; serv:baseUnit serv:u_g_per_kg_dm .
 serv:q_energy_content a serv:Quantity , owl:NamedIndividual ; serv:columnName "energy_content" ; skos:prefLabel "energy content"@en , "energiegehalte"@nl ; serv:baseUnit serv:u_mj_per_kg .
 serv:q_temperature a serv:Quantity , owl:NamedIndividual ; serv:columnName "temperature" ; skos:prefLabel "temperature"@en , "temperatuur"@nl ; serv:baseUnit serv:u_deg_c .
+serv:q_count_content a serv:Quantity , owl:NamedIndividual ; serv:columnName "count_content" ; skos:prefLabel "count per kilogram"@en , "aantal per kilogram"@nl ; serv:baseUnit serv:u_cfu_per_kg .
+serv:q_activity_content a serv:Quantity , owl:NamedIndividual ; serv:columnName "activity_content" ; skos:prefLabel "enzyme activity per kilogram"@en , "enzymactiviteit per kilogram"@nl ; serv:baseUnit serv:u_u_per_kg .
 serv:q_amount_concentration a serv:Quantity , owl:NamedIndividual ; serv:columnName "amount_concentration" ; skos:prefLabel "amount concentration"@en , "stofhoeveelheidsconcentratie"@nl ; serv:baseUnit serv:u_mmol_per_l .
 serv:q_mass_concentration a serv:Quantity , owl:NamedIndividual ; serv:columnName "mass_concentration" ; skos:prefLabel "mass concentration"@en , "massaconcentratie"@nl ; serv:baseUnit serv:u_g_per_l .
 serv:q_share_of_fatty_acids a serv:Quantity , owl:NamedIndividual ; serv:columnName "share_of_fatty_acids" ; skos:prefLabel "share of the total fatty acids"@en , "aandeel in de totale vetzuren"@nl ; serv:baseUnit serv:u_g_per_100g_fa .
@@ -117,6 +119,8 @@ serv:u_kcal_per_kg a serv:Unit , owl:NamedIndividual ; serv:columnName "kcal_per
 serv:u_deg_c a serv:Unit , owl:NamedIndividual ; serv:columnName "deg_c" ; serv:symbol "°C" ; skos:prefLabel "degree Celsius"@en , "graad Celsius"@nl ; serv:ofQuantity serv:q_temperature ; serv:factorToBase 1 ; serv:ucumCode "Cel" .
 serv:u_mg_per_kg a serv:Unit , owl:NamedIndividual ; serv:columnName "mg_per_kg" ; serv:symbol "mg/kg" ; skos:prefLabel "milligram per kilogram product"@en , "milligram per kilogram product"@nl ; serv:ofQuantity serv:q_content_as_fed ; serv:factorToBase 0.001 ; serv:ucumCode "mg/kg" .
 serv:u_kg_per_t a serv:Unit , owl:NamedIndividual ; serv:columnName "kg_per_t" ; serv:symbol "kg/t" ; skos:prefLabel "kilogram per tonne product"@en , "kilogram per ton product"@nl ; serv:ofQuantity serv:q_content_as_fed ; serv:factorToBase 1 ; serv:ucumCode "kg/t" .
+serv:u_cfu_per_kg a serv:Unit , owl:NamedIndividual ; serv:columnName "cfu_per_kg" ; serv:symbol "CFU/kg" ; skos:prefLabel "colony forming units per kilogram"@en , "kolonievormende eenheden per kilogram"@nl ; serv:ofQuantity serv:q_count_content ; serv:factorToBase 1 ; serv:ucumCode "[CFU]/kg" .
+serv:u_u_per_kg a serv:Unit , owl:NamedIndividual ; serv:columnName "u_per_kg" ; serv:symbol "U/kg" ; skos:prefLabel "units of activity per kilogram, as defined by the method"@en , "activiteitseenheden per kilogram, zoals gedefinieerd door de methode"@nl ; serv:ofQuantity serv:q_activity_content ; serv:factorToBase 1 ; serv:ucumCode "U/kg" .
 serv:u_mmol_per_l a serv:Unit , owl:NamedIndividual ; serv:columnName "mmol_per_l" ; serv:symbol "mmol/L" ; skos:prefLabel "millimole per litre"@en , "millimol per liter"@nl ; serv:ofQuantity serv:q_amount_concentration ; serv:factorToBase 1 ; serv:ucumCode "mmol/L" .
 serv:u_umol_per_l a serv:Unit , owl:NamedIndividual ; serv:columnName "umol_per_l" ; serv:symbol "µmol/L" ; skos:prefLabel "micromole per litre"@en , "micromol per liter"@nl ; serv:ofQuantity serv:q_amount_concentration ; serv:factorToBase 0.001 ; serv:ucumCode "umol/L" .
 serv:u_g_per_l a serv:Unit , owl:NamedIndividual ; serv:columnName "g_per_l" ; serv:symbol "g/L" ; skos:prefLabel "gram per litre"@en , "gram per liter"@nl ; serv:ofQuantity serv:q_mass_concentration ; serv:factorToBase 1 ; serv:ucumCode "g/L" .
@@ -163,6 +167,7 @@ serv:domain_minerals a serv:Domain , owl:NamedIndividual ; serv:columnName "doma
 serv:domain_amino_acids a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_amino_acids" ; skos:prefLabel "Amino acids"@en , "Aminozuren"@nl .
 serv:domain_energy a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_energy" ; skos:prefLabel "Energy values"@en , "Energiewaarden"@nl .
 serv:domain_fatty_acids a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_fatty_acids" ; skos:prefLabel "Fatty acid analysis"@en , "Vetzuuranalyse"@nl .
+serv:domain_additives a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_additives" ; skos:prefLabel "Added micro-organisms and enzymes"@en , "Toegevoegde micro-organismen en enzymen"@nl .
 serv:domain_environment a serv:Domain , owl:NamedIndividual ; serv:columnName "domain_environment" ; skos:prefLabel "Environment"@en , "Omgeving"@nl .
 serv:domain_performance serv:sortOrder 1 .
 serv:domain_reproduction serv:sortOrder 2 .
@@ -173,6 +178,7 @@ serv:domain_minerals serv:sortOrder 6 .
 serv:domain_amino_acids serv:sortOrder 7 .
 serv:domain_energy serv:sortOrder 8 .
 serv:domain_fatty_acids serv:sortOrder 9 .
+serv:domain_additives serv:sortOrder 10 .
 serv:domain_environment serv:sortOrder 11 .
 
 #################### Production stages ####################
@@ -1142,7 +1148,31 @@ serv:gross_energy a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
     serv:inDomain serv:domain_energy ;
     skos:altLabel "ge" .
 
+serv:viable_count a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "viable_count" ;
+    skos:prefLabel "Viable count of an added micro-organism"@en , "Kiemgetal van een toegevoegd micro-organisme"@nl ;
+    skos:definition "Colony forming units of an added micro-organism per kilogram of feed."@en , "Kolonievormende eenheden van een toegevoegd micro-organisme per kilogram voeder."@nl ;
+    serv:hasQuantity serv:q_count_content ;
+    serv:standardUnit serv:u_cfu_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000000000000000.0 ;
+    serv:inDomain serv:domain_additives .
 
+serv:enzyme_activity a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
+    serv:columnName "enzyme_activity" ;
+    skos:prefLabel "Activity of an added enzyme"@en , "Activiteit van een toegevoegd enzym"@nl ;
+    skos:definition "Enzyme activity per kilogram of feed; which enzyme and how its unit is defined are part of the study method."@en , "Enzymactiviteit per kilogram voeder; welk enzym en hoe de eenheid gedefinieerd is, horen bij de methode van de studie."@nl ;
+    serv:hasQuantity serv:q_activity_content ;
+    serv:standardUnit serv:u_u_per_kg ;
+    serv:collectedAtLevel serv:level_sample ;
+    serv:hasTiming serv:timing_once ;
+    serv:valueType "continuous" ;
+    serv:plausibleMin 0 ;
+    serv:plausibleMax 1000000000.0 ;
+    serv:inDomain serv:domain_additives .
 
 serv:c04_0 a serv:Variable , serv:Nutrient , owl:NamedIndividual ;
     serv:columnName "c04_0" ;
