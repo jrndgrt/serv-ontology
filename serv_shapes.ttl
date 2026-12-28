@@ -1,4 +1,4 @@
-# Validity rules (SHACL) for the SERV ontology. Version 0.4.0 (2026-12-27).
+# Validity rules (SHACL) for the SERV ontology. Version 0.5.0 (2026-12-28).
 # Part 1 checks the ontology itself, each time it is changed. Part 2 checks recorded values.
 @prefix serv: <https://example.org/serv/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -54,14 +54,29 @@ serv:ObservationShape a sh:NodeShape ; sh:targetClass serv:Observation ;
 
 #################### Part 3: time ####################
 serv:ObservationTimeShape a sh:NodeShape ; sh:targetClass serv:Observation ;
-    sh:sparql [ sh:message "A trial day must say which event it counts from." ;
+    sh:sparql [ sh:message "A trial day must say which event it counts from, by itself or through the main event of its sheet." ;
         sh:select """PREFIX serv: <https://example.org/serv/>
-            SELECT $this WHERE { $this serv:onDay ?d . FILTER NOT EXISTS { $this serv:countedFrom ?e } }""" ] .
+            SELECT $this WHERE { $this serv:onDay ?d . FILTER NOT EXISTS { $this serv:countedFrom ?e } FILTER NOT EXISTS { $this serv:inSheet ?s . ?s serv:mainEvent ?m } }""" ] .
 serv:StartShape a sh:NodeShape ; sh:targetClass serv:Start ;
-    sh:property [ sh:path serv:perLevel ; sh:class serv:Level ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "An event needs the level at which its date is set." ] .
+    sh:property [ sh:path serv:perLevel ; sh:class serv:Level ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "An event needs the level at which its date is usually set." ] ;
+    sh:property [ sh:path serv:eventCode ; sh:maxCount 1 ; sh:pattern "^[a-z]{2}$" ; sh:message "An event code is two lowercase letters." ] ;
+    sh:property [ sh:path serv:hasDuration ; sh:datatype xsd:boolean ; sh:maxCount 1 ; sh:message "serv:hasDuration is true or false, once." ] .
 
 #################### Part 4: categories ####################
 serv:VariableCategoryShape a sh:NodeShape ; sh:targetClass serv:Variable ;
     sh:property [ sh:path serv:inDomain ; sh:class serv:Domain ; sh:minCount 1 ; sh:message "A variable needs at least one category." ] .
 serv:DomainShape a sh:NodeShape ; sh:targetClass serv:Domain ;
     sh:property [ sh:path skos:prefLabel ; sh:minCount 2 ; sh:message "A category needs an English and a Dutch name." ] .
+
+#################### Part 5: what the Excel add-in shows ####################
+# Absent means shown, so that versions from before 0.5.0 stay valid.
+serv:AddinMarkShape a sh:NodeShape ; sh:targetSubjectsOf serv:inExcelAddin ;
+    sh:property [ sh:path serv:inExcelAddin ; sh:datatype xsd:boolean ; sh:maxCount 1 ; sh:message "serv:inExcelAddin is true or false, once." ] .
+
+#################### Part 6: lists added in 0.5.0 ####################
+serv:BreedShape a sh:NodeShape ; sh:targetClass serv:Breed ;
+    sh:property [ sh:path serv:breedOfSpecies ; sh:class serv:Species ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A breed belongs to exactly one species." ] ;
+    sh:property [ sh:path serv:ofBreedType ; sh:class serv:BreedType ; sh:maxCount 1 ; sh:message "A breed has at most one type of breed." ] .
+serv:ListLabelShape a sh:NodeShape ; sh:targetClass serv:Sex , serv:FeedForm , serv:Method , serv:Equipment , serv:Breed , serv:BreedType ;
+    sh:property [ sh:path serv:columnName ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[a-z][a-z0-9_]*$" ; sh:message "A list value needs one standard name, lowercase with underscores." ] ;
+    sh:property [ sh:path skos:prefLabel ; sh:languageIn ( "en" "nl" ) ; sh:uniqueLang true ; sh:minCount 2 ; sh:message "A list value needs one English and one Dutch label." ] .
